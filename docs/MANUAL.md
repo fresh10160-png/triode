@@ -42,3 +42,15 @@ Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of it
 - **RIBBON and slider**: the arpeggiator. Hold keys in KEYBOARD to give it a chord.
 - **Tap the display** (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound.
 - GLOBAL, BODY: the metal in blue, aluminium, black or red.
+
+## Putting the firmware on the FM-1 from the phone
+
+The app carries the firmware. No computer and no browser is needed.
+
+1. Plug the FM-1 into the phone and switch it on. Close other music apps.
+2. Tap the display, or SHIFT and step key 16. Press INSTALL.
+3. Leave the cable in until it says DONE. The FM-1 shows UPDATING or stays dark, then starts by itself.
+
+If the cable comes out while it is written, the FM-1 waits in its update mode: plug it in, press INSTALL, and it goes on from
+there. ANOTHER FIRMWARE takes any FM-1 package (.fwsc) from the phone's files, M-VAVE's own too, which is the way back.
+What the firmware on it now has saved can be lost.

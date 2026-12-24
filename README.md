@@ -10,6 +10,7 @@ alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its 
 - 1 to 128 steps, swing, rolls of 2, 3 or 4, accents for drums and for synths, 24 motion sequences a pattern
 - An arpeggiator with ribbon and slider and 31 scales
 - 32 factory patterns, 64 of your own on the FM-1, any number on the phone, 16 songs
+- The app puts the firmware on the FM-1 by itself, over the same cable
 - MIDI by the original's controller numbers, clock in and out; the sound over USB, to hear or record on the phone
 
 [Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md)
@@ -19,7 +20,7 @@ alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its 
     git submodule update --init --recursive && base/tools/setup_toolchain.sh
     ./build.sh                                  # app/build/triode.fwsc
     sh tests/run_tests.sh
-    cd android && gradle :app:assembleRelease   # TRIODE_KEY and TRIODE_PASS name your own signing key
+    cd android && gradle :app:assembleRelease   # takes the firmware along; TRIODE_KEY and TRIODE_PASS name your own signing key
 
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and felucca-bsp by Leo Kuroshita. MPL-2.0.
 Not affiliated with Korg or M-VAVE.

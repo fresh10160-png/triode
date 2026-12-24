@@ -27,9 +27,20 @@ class MainActivity : Activity(), Host {
     @Deprecated("") override fun onBackPressed() { if (panel.back()) return; val t = SystemClock.elapsedRealtime(); if (t - backAt < 2000) { @Suppress("DEPRECATION") super.onBackPressed() } else { backAt = t; panel.say("BACK AGAIN TO CLOSE") } }
     override fun busy() = usb.busy
     override fun silent() = usb.silent
-    override fun install() { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://fresh10160-png.github.io/triode/install/"))) } catch (e: ActivityNotFoundException) { panel.say("NO BROWSER ON THIS PHONE") } }
+    // the FM-1's firmware: the one in this app, or a file the user chose
+    private var file: Fw? = null; private var slow = false
+    private val inside by lazy { try { Fw(assets.open("triode.fwsc").use { it.readBytes() }) } catch (_: Exception) { null } }
+    private val label by lazy { inside?.product?.takeLast(6)?.chunked(2)?.joinToString(".", "TRIODE ") { it.toInt().toString() } ?: "" }
+    override fun bundled() = label
+    override fun install() { val fw = file ?: inside ?: return; if (panel.fwRun) return; sound.record(false); sound.monitor(false); panel.firmware("LOOKING FOR THE FM-1", 0, true)
+        Thread({ usb.lend(true); val c = UsbCable(this); val ins = Installer(c, slow = slow) { s, n -> panel.firmware(s, n, true) }
+            try { val id = ins.install(fw); slow = false; panel.firmware(if (fw === inside) "DONE. THE FM-1 RUNS $label" else "DONE. THE FM-1 RUNS $id", 100, false) }
+            catch (e: Fault) { if (ins.fast) slow = true; panel.firmware(e.message ?: "", panel.fwPct.coerceAtMost(99), false, true) }      // a phone that loses long messages gets short ones the next time
+            catch (e: Exception) { if (ins.fast) slow = true; panel.firmware("THE CABLE CAME OUT. PLUG IT IN AND PRESS INSTALL AGAIN", panel.fwPct.coerceAtMost(99), false, true) }
+            finally { c.stop(); usb.lend(false) } }, "install").start() }
+    override fun pickFirmware() { if (file != null) { file = null; panel.fwName = ""; panel.firmware("", 0, false); return }; try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 3) } catch (e: ActivityNotFoundException) { panel.say("NO FILE PICKER ON THIS PHONE") } }
     override fun onStart() { super.onStart(); usb.front(true) }
-    override fun onStop() { if (!panel.monitoring && !panel.recording) usb.front(false); super.onStop() }
+    override fun onStop() { if (!panel.monitoring && !panel.recording && !panel.fwRun) usb.front(false); super.onStop() }
     override fun buzz() { panel.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
     override fun finish(set: Int): Int { val s = getSharedPreferences("panel", MODE_PRIVATE); if (set >= 0) s.edit().putInt("body", set).apply(); return s.getInt("body", 0) }
     // patterns kept on the phone, a file each
@@ -42,7 +53,7 @@ class MainActivity : Activity(), Host {
     override fun importFile() { try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1) } catch (e: ActivityNotFoundException) { panel.say("NO FILE PICKER ON THIS PHONE") } }
     override fun exportFile() { try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, Pattern.name(link.pat).ifEmpty { "pattern" } + ".trd"), 2) } catch (e: ActivityNotFoundException) { panel.say("NO FILE PICKER ON THIS PHONE") } }
     @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { @Suppress("DEPRECATION") super.onActivityResult(q, r, d); val u = d?.data ?: return; if (r != RESULT_OK) return
-        try { if (q == 1) contentResolver.openInputStream(u)!!.use { s -> val b = ByteArray(O.SIZE + 1); var n = 0; while (n < b.size) { val k = s.read(b, n, b.size - n); if (k < 0) break; n += k }; take(b.copyOf(n)) } else if (q == 2) { val b = synchronized(link) { link.pat.copyOf() }; contentResolver.openOutputStream(u, "wt")!!.use { it.write(b) }; panel.say("SAVED") } } catch (e: Exception) { panel.say("THAT FILE DID NOT WORK") } }
+        try { if (q == 3) { try { val f = Fw(contentResolver.openInputStream(u)!!.use { it.readBytes() }); file = f; panel.fwName = f.product + (if (f.stock) "  M-VAVE'S OWN" else ""); panel.firmware("PRESS INSTALL TO PUT IT ON THE FM-1", 0, false) } catch (e: Fault) { panel.firmware(e.message ?: "", 0, false, true) }; return }; if (q == 1) contentResolver.openInputStream(u)!!.use { s -> val b = ByteArray(O.SIZE + 1); var n = 0; while (n < b.size) { val k = s.read(b, n, b.size - n); if (k < 0) break; n += k }; take(b.copyOf(n)) } else if (q == 2) { val b = synchronized(link) { link.pat.copyOf() }; contentResolver.openOutputStream(u, "wt")!!.use { it.write(b) }; panel.say("SAVED") } } catch (e: Exception) { panel.say("THAT FILE DID NOT WORK") } }
     override fun rename() { val e = EditText(this).apply { setText(Pattern.name(link.pat)); setSelection(text.length); filters = arrayOf(InputFilter.LengthFilter(8)); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         AlertDialog.Builder(this).setTitle("Pattern name").setView(e).setPositiveButton("OK") { _, _ -> synchronized(link) { Pattern.setName(link.pat, e.text.toString()) }; panel.invalidate() }.setNegativeButton("Cancel", null).setOnDismissListener { hide() }.show() }
     private fun withMic(f: () -> Unit) { val need = mutableListOf(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT < 29) need += Manifest.permission.WRITE_EXTERNAL_STORAGE; if (need.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) f() else { after = f; requestPermissions(need.toTypedArray(), 7) } }
