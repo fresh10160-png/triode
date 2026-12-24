@@ -47,7 +47,7 @@ static void gen(uint32_t w, float *ph, float d, float *b, uint32_t n, uint32_t *
     if (d > 0.45f) d = 0.45f;
     id = 1.0f / d;
     switch (w) {
-    case 0: for (i = 0; i < n; i++) { b[i] = saw(p, d, id); p = wrap(p + d); } break;
+    case 0: for (i = 0; i < n; i++) { b[i] = -saw(p, d, id); p = wrap(p + d); } break;      /* falling, as the original's: two waves add from the bottom up */
     case 1: for (i = 0; i < n; i++) { b[i] = squ(p, 0.5f, d, id); p = wrap(p + d); } break;
     case 2: for (i = 0; i < n; i++) { b[i] = trip(p); p = wrap(p + d); } break;
     case 3: for (i = 0; i < n; i++) { b[i] = sinp(p); p = wrap(p + d); } break;
@@ -55,6 +55,9 @@ static void gen(uint32_t w, float *ph, float d, float *b, uint32_t n, uint32_t *
     }
     *ph = p;
 }
+/* how EDIT 1 bends a wave, fitted to recordings of an EMX-1 (docs/ACCURACY.md) */
+#define PMI (7.2f / 6.2831853f)
+#define PMP(a) (0.30f * (a) - 0.10f)
 static const float LV[5] = {0.75f, 0.62f, 1.0f, 0.95f, 0.8f};      /* about as loud as each other */
 
 /* the manual's pitch knob: nothing about the middle, then detuning, +-14 .. +-47 semitones 1..12, +-63 two octaves */
@@ -278,7 +281,7 @@ static void wshape(float *x, uint32_t type, float dep, float chr)
         for (i = 0; i < N2; i++) x[i] = (tsat(x[i] * g + b) - o) * n;
     }
 }
-static const float DET[6] = {0.0f, -1.0f, 0.93f, -0.52f, 0.47f, -0.17f};
+static const float DET[6] = {0.0f, -1.0f, 0.93f, -0.52f, 0.47f, -0.17f}, DET0[6] = {0.0f, 0.025f, -0.189f, -0.010f, 0.008f, -0.099f};      /* DET0: with DETUNE at 0, measured */
 
 static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, float hz, float ed1, float ed2)
 {
@@ -286,7 +289,7 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
     uint32_t i, k;
     switch (osc) {
     case OSC_WAVE: {                     /* two of a shape that bends */
-        float p = v->ph[0], semis = osc_semis(e2);
+        float p = v->ph[0], semis = osc_semis(e2), so = 1.0f - 0.5f * a, sb = a * fm_sqrtf(a), pmx = a * a * PMI, pmp = 1.0f + PMP(a);
         int two = fm_fabsf(e2) >= 2.0f;
         for (k = 0; k < (two ? 2u : 1u); k++) {
             float dd = k ? d * ratio(semis) : d, i2;
@@ -297,10 +300,10 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
             if (!k) for (i = 0; i < N2; i++) x[i] = 0.0f;
             if (w < 0.001f) w = 0.0f;
             switch (wave & 3u) {
-            case 0: m *= 0.75f; for (i = 0; i < N2; i++) { x[i] += m * (saw(p, dd, i2) - a * saw(wrap(p + 0.5f), dd, i2)); p = wrap(p + dd); } break;
+            case 0: m *= 0.75f; for (i = 0; i < N2; i++) { x[i] -= m * (saw(p, dd, i2) - sb * saw(wrap(p + so), dd, i2)); p = wrap(p + dd); } break;       /* less itself, later and later: a square at the end */
             case 1: m *= 0.62f; for (i = 0; i < N2; i++) { x[i] += w > 0.0f ? m * (squ(p, w, dd, i2) + 1.0f - 2.0f * w) : 0.0f; p = wrap(p + dd); } break;
             case 2: for (i = 0; i < N2; i++) { float t = trip(p) * g; if (t > 1.0f) t = 2.0f - t; else if (t < -1.0f) t = -2.0f - t; x[i] += m * t; p = wrap(p + dd); } break;
-            default: for (i = 0; i < N2; i++) { x[i] += m * sin_any(trip(p) * g * 0.25f); p = wrap(p + dd); } break;
+            default: for (i = 0; i < N2; i++) { x[i] += m * sin_any(p + pmx * sin_any(p + pmp)); p = wrap(p + dd); } break;       /* its own phase moved by a sine */
             }
             v->ph[k] = p;
         }
@@ -311,7 +314,7 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
         uint32_t w1 = (wave / 5u) & 3u, w2 = wave % 5u;
         gen(w1, &v->ph[0], d, x, N2, &v->rnd);
         gen(w2, &v->ph[1], d * ratio(osc_semis(e2)), y, N2, &v->rnd);
-        for (i = 0; i < N2; i++) x[i] = x[i] * LV[w1] * (1.0f - a) + y[i] * LV[w2] * a;
+        for (i = 0; i < N2; i++) x[i] = 0.85f * (x[i] * (1.0f - a) + y[i] * a * (w2 == 4u ? 0.9f : 1.0f));         /* the two as high as each other */
         break;
     }
     case OSC_CHORD: {
@@ -330,10 +333,10 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
     }
     case OSC_UNI: {
         uint32_t w = wave & 3u, n = 3u + (wave >> 2 & 3u);
-        float det = 0.012f + a * a * 0.55f, g = LV[w] * (n == 3u ? 0.5f : n == 4u ? 0.44f : n == 5u ? 0.39f : 0.36f);
+        float det = a * a * 0.55f, g = LV[w] * (n == 3u ? 0.5f : n == 4u ? 0.44f : n == 5u ? 0.39f : 0.36f);
         for (i = 0; i < N2; i++) x[i] = 0.0f;
         for (k = 0; k < n; k++) {
-            gen(w, &v->ph[k], d * ratio(k ? DET[k] * det : osc_semis(e2)), y, N2, &v->rnd);
+            gen(w, &v->ph[k], d * ratio(k ? DET0[k] + DET[k] * det : osc_semis(e2)), y, N2, &v->rnd);
             for (i = 0; i < N2; i++) x[i] += y[i];
         }
         for (i = 0; i < N2; i++) x[i] *= g;
@@ -347,14 +350,14 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
         break;
     }
     case OSC_SYNC: {                     /* the slave started again by the master, the step it makes smoothed */
-        float pm = v->ph[0], ps = v->ph[1], ds = d * smooth_oct(ed2), i2, w = 0.5f * (1.0f - a), g = 1.0f + 2.0f * a, h = v->hist, m = LV[wave & 3u];
+        float pm = v->ph[0], ps = v->ph[1], ds = d * smooth_oct(ed2), i2, w = 0.5f * (1.0f - a), g = 1.0f + 2.0f * a, h = v->hist, m = LV[wave & 3u], so = 1.0f - 0.5f * a, sb = a * fm_sqrtf(a), pmx = a * a * PMI, pmp = 1.0f + PMP(a);
         if (ds > 0.45f) ds = 0.45f;
         i2 = 1.0f / ds;
         for (i = 0; i < N2; i++) {
             float o, p2 = ps + ds, re = -1.0f, q = pm + d;
             if (q >= 1.0f) { q -= 1.0f; re = q * id; if (re > 1.0f) re = 1.0f; }
-#define SHP(p) (wave == 0u ? 2.0f * (p) - 1.0f - a * (2.0f * wrap((p) + 0.5f) - 1.0f) : wave == 1u ? ((p) < w ? 1.0f : -1.0f) + 1.0f - 2.0f * w : \
-                wave == 2u ? fold1(trip(p) * g) : sin_any(trip(p) * g * 0.25f))
+#define SHP(p) (wave == 0u ? 2.0f * (p) - 1.0f - sb * (2.0f * wrap((p) + so) - 1.0f) : wave == 1u ? ((p) < w ? 1.0f : -1.0f) + 1.0f - 2.0f * w : \
+                wave == 2u ? fold1(trip(p) * g) : sin_any((p) + pmx * sin_any((p) + pmp)))
 #define fold1(t) ((t) > 1.0f ? 2.0f - (t) : (t) < -1.0f ? -2.0f - (t) : (t))
             if (re >= 0.0f) {            /* re: how long ago, in samples */
                 float was = wrap(ps + (1.0f - re) * ds), t0 = trip(was) * g, st, now = re * ds;
@@ -368,7 +371,7 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
             } else {
                 ps = wrap(p2);
                 o = wave == 2u ? fold1(trip(ps) * g) : SHP(ps);
-                if (wave == 0u) o += -blep(ps, ds, i2) + a * blep(wrap(ps + 0.5f), ds, i2);
+                if (wave == 0u) o += -blep(ps, ds, i2) + sb * blep(wrap(ps + so), ds, i2);
                 else if (wave == 1u) { float r = ps - w; if (r < 0.0f) r += 1.0f; o += blep(ps, ds, i2) - blep(r, ds, i2); }
             }
             x[i] = h * m;
@@ -412,11 +415,26 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
         v->ph[0] = p; v->ph[1] = pm; v->prevm = was;
         break;
     }
-    case OSC_WS: {                       /* two mixed, then bent */
-        gen(3, &v->ph[0], d, x, N2, &v->rnd);
-        gen(3, &v->ph[1], d * ratio(osc_semis(e2)), y, N2, &v->rnd);
-        if (fm_fabsf(e2) >= 2.0f) for (i = 0; i < N2; i++) x[i] = 0.55f * (x[i] + y[i]);
-        wshape(x, wave & 1u, ed1, 0.0f);
+    case OSC_WS: {                       /* two mixed, then through a sine, further and further: saws (type 1), or sines pressed first (type 2) */
+        float u = ed1 * 0.01f, p = v->ph[0], r = v->ph[1], dr = d * ratio(osc_semis(e2)), ir;
+        int two = fm_fabsf(e2) >= 2.0f;
+        if (dr > 0.45f) dr = 0.45f;
+        ir = 1.0f / dr;
+        if (!(wave & 1u)) {
+            float G1 = (1.942f + u * (11.127f + u * 10.0f)) * (1.0f / 6.2831853f), B1 = (4.086f * u - 2.317f) * (1.0f / 6.2831853f);
+#define W1(z) sin_any(G1 * (z) + B1)
+            for (i = 0; i < N2; i++) {
+                float s1 = 1.0f - 2.0f * p, s2 = two ? 1.0f - 2.0f * r : 0.0f, z = two ? 0.55f * (s1 + s2) : s1;
+                x[i] = W1(z);
+                if (p < d || p > 1.0f - d) { float h = two ? 0.55f : 1.0f, q = two ? 0.55f * s2 : 0.0f; x[i] += 0.5f * (W1(q + h) - W1(q - h)) * blep(p, d, id); }      /* its step, smoothed */
+                if (two && (r < dr || r > 1.0f - dr)) { float q = 0.55f * s1; x[i] += 0.5f * (W1(q + 0.55f) - W1(q - 0.55f)) * blep(r, dr, ir); }
+                p = wrap(p + d); r = wrap(r + dr);
+            }
+        } else {
+            float G2 = (2.228f + u * (7.889f + u * 1.731f)) * (1.0f / 6.2831853f) * 1.371f;            /* 1 / tanh .928 */
+            for (i = 0; i < N2; i++) { float z = two ? 0.55f * (sinp(p) + sinp(r)) : sinp(p); x[i] = sin_any(G2 * tsat(0.928f * z)); p = wrap(p + d); r = wrap(r + dr); }
+        }
+        v->ph[0] = p; v->ph[1] = r;
         break;
     }
     case OSC_ADD: {
@@ -432,15 +450,18 @@ static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, flo
         for (i = 0; i < N2; i++) x[i] *= LV[wave % 5u] * 0.8f;
         comb_run(v, x, hz, ed1, ed2);
         break;
-    case OSC_FORM: {                     /* bursts at the note's rate, each two formants dying away under a window */
-        float f1, f2, p = v->ph[0], sh = fm_exp2f(e2 * (1.5f / 63.0f));
-        f1 = 620.0f * fm_exp2f(-1.15f * a) * sh;        /* the two drift apart: [a] .. [i] */
-        f2 = 1050.0f * fm_exp2f(1.2f * a) * sh;
-        f1 *= 1.0f / (d * FS2); f2 *= 1.0f / (d * FS2);
-        { float lim = 0.45f / d; if (f2 > lim) f2 = lim; if (f1 > lim) f1 = lim; }
+    case OSC_FORM: {                     /* bursts at the note's rate, each two formants under a window; where they lie, measured at EDIT 1 0, 40, 80, 120 */
+        static const float F1[5] = {9.656f, 9.464f, 8.124f, 7.40f, 7.30f}, F2[5] = {10.129f, 10.095f, 10.751f, 11.648f, 11.75f}, L2[5] = {0.23f, 0.42f, 1.06f, 0.52f, 0.5f}, N1[5] = {0.0f, 0.6f, 1.0f, 0.1f, 0.0f};      /* octaves over 1 Hz; the second's level; how narrow the window is */
+        float nw, f1, f2, l2, p = v->ph[0], sh = e2 * (1.5f / 63.0f), z = ed1 * (1.0f / 40.0f), lim = 0.45f / d;
+        int j = z >= 3.0f ? 3 : (int)z;
+        z = j == 3 ? (ed1 - 120.0f) * (1.0f / 7.0f) : z - (float)j;
+        f1 = fm_exp2f(F1[j] + z * (F1[j + 1] - F1[j]) + sh) / (d * FS2); f2 = fm_exp2f(F2[j] + z * (F2[j + 1] - F2[j]) + sh) / (d * FS2); l2 = L2[j] + z * (L2[j + 1] - L2[j]); nw = N1[j] + z * (N1[j + 1] - N1[j]);
+        if (f2 > lim) f2 = lim;
+        if (f1 > lim) f1 = lim;
         for (i = 0; i < N2; i++) {
-            float u = 1.0f - p, at = p < 0.12f ? p * 8.333f : 1.0f, e = u * u * at * at * (3.0f - 2.0f * at);
-            x[i] = e * (1.05f * sin_any(p * f1) + 0.75f * sin_any(p * f2) + 0.18f * sin_any(p * f2 * 1.9f)) + 0.25f * sinp(p) * (1.0f - a);
+            float e = p < 0.06f ? 0.5f - 0.5f * sin_any(0.25f + p * 8.3333f) : 0.5f + 0.5f * sin_any(0.25f + (p - 0.06f) * 0.5319f);
+            e *= 1.0f - nw + nw * e;
+            x[i] = 1.1f * e * (sin_any(p * f1 + 0.1f) + l2 * sin_any(p * f2 + 0.1f));
             p = wrap(p + d);
         }
         v->ph[0] = p;
@@ -483,7 +504,11 @@ void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int l
     if (legato) return;
     if (!v->on || v->amp < 0.001f || osc != v->osc) {
         for (i = 0; i < 6u; i++) v->ph[i] = i ? (float)((i * 97u) % 256u) * (1.0f / 256.0f) : 0.0f;
-        if (osc <= OSC_DUAL || osc == OSC_RING || osc == OSC_CROSS || osc == OSC_ADD || osc == OSC_WS || osc == OSC_VPM) v->ph[1] = v->ph[2] = 0.0f;
+        if (osc <= OSC_DUAL || osc == OSC_RING || osc == OSC_CROSS || osc == OSC_ADD || osc == OSC_WS || osc == OSC_VPM) {
+            uint32_t a1 = wave / 5u, b1 = wave % 5u;
+            v->ph[1] = v->ph[2] = 0.0f;
+            if (osc == OSC_DUAL && a1 == b1) v->ph[1] = 1.0f / 3.0f;          /* two alike stand apart, or they were one */
+        }
         v->hist = v->prevm = 0.0f;
         v->first = 1;
     }
@@ -507,19 +532,19 @@ void sv_run(sv_t *v, float *out, uint32_t osc, uint32_t wave, float semis, float
     d = hz / FS2;
     osc_run(v, x, osc, wave, d, hz, ed1, ed2);
 
-    /* the filter: 24 Hz .. 19 kHz */
-    fc = 24.0f * fm_exp2f(cut * (9.63f / 127.0f));
-    if (fc > 19000.0f) fc = 19000.0f;
+    /* the filter: 24 Hz .. 30 kHz, wide open at the top; two poles as in the original, four on request */
+    fc = 24.0f * fm_exp2f(cut * (10.29f / 127.0f));
+    if (fc > 30000.0f) fc = 30000.0f;
     g = fm_tanf(FM_PI * fc / FS2);
     res *= 1.0f / 127.0f;
-    k = ft == FT_LPF && !lpf12 ? 4.35f * res * (1.45f - 0.45f * res) : 2.0f * fm_exp2f(-7.2f * res) - 0.004f;
+    k = ft == FT_LPF && !lpf12 ? 4.35f * res * (1.45f - 0.45f * res) : 1.7f * fm_exp2f(-(3.5f + 4.5f * res) * res) - 0.0045f;
     drv *= 1.0f / 127.0f;
     dr = 1.0f + 14.0f * drv * drv + 2.0f * drv;
     if (v->first) { v->g = g; v->k = k; v->dr = dr; v->first = 0; }
     dg = (g - v->g) * (1.0f / (float)N2); dk = (k - v->k) * (1.0f / (float)N2); ddr = (dr - v->dr) * (1.0f / (float)N2);
     G = v->g; K = v->k; dr = v->dr;
     id = 1.0f / (0.55f + 0.45f * dr);
-    id = id > 1.0f ? 1.0f : id * (1.0f + 1.4f * drv);      /* what drive adds is overtones first, then level */
+    id = id > 1.0f ? 1.0f : id * (1.0f + 2.6f * drv);      /* what drive adds is overtones first, then level */
     if (ft == FT_LPF && !lpf12) {
         float s1 = v->s1, s2 = v->s2, s3 = v->s3, s4 = v->s4;
         for (i = 0; i < N2; i++) {
@@ -540,11 +565,13 @@ void sv_run(sv_t *v, float *out, uint32_t osc, uint32_t wave, float semis, float
         v->s1 = s1; v->s2 = s2; v->s3 = s3; v->s4 = s4;
     } else {
         float s1 = v->s1, s2 = v->s2;
-        for (i = 0; i < N2; i++) {
+        for (i = 0; i < N2; i++) {       /* the louder it rings the more it is held back: the peak bends over instead of breaking off, and what that adds is filtered once more */
             float hp, bp, lp, in, D, kk;
             G += dg; K += dk; dr += ddr;
-            in = dr > 1.02f ? 1.25f * tsat(x[i] * dr * 0.8f) : x[i];
-            kk = K + 0.12f * s1 * s1 * (K < 1.0f ? 1.0f : 0.0f);       /* the ring limits itself */
+            in = x[i] * dr;
+            if (dr > 1.02f) in = 2.2f * tsat(in * (1.0f / 2.2f));
+            kk = K + 0.09f * s1 * s1;
+            if (kk > 2.5f) kk = 2.5f;
             D = 1.0f / (1.0f + G * (G + kk));
             hp = (in - (kk + G) * s1 - s2) * D; bp = G * hp + s1; lp = G * bp + s2;
             s1 = G * hp + bp; s2 = G * bp + lp;

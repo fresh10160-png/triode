@@ -19,6 +19,13 @@ int main(void)
 {
     uint32_t n, at[64], i; int c;
     eng_init(mem, sizeof mem);
+    /* the bent waves against recordings of an EMX-1 at C2 (docs/ACCURACY.md): harmonics 2..6, dB under the strongest of the first eight */
+    { static const struct { uint8_t osc, wave, e1; float h[8]; } T[] = {{OSC_WAVE, 0, 64, {0, -3.9f, -9.6f, -16.2f, -13.7f, -13.4f, -17.1f, -22.2f}}, {OSC_WAVE, 0, 110, {0, -13.1f, -11.1f, -14.2f, -19.5f, -15.7f, -32.1f, -17.9f}},
+        {OSC_WAVE, 1, 64, {0, -2.9f, -9.3f, -43.5f, -14.0f, -12.4f, -16.5f, -43.6f}}, {OSC_DUAL, 3, 64, {0, -14.7f, -18.1f, -20.3f, -23.0f, -24.0f, -25.5f, -26.5f}}};
+      uint32_t j; int a, b;
+      for (j = 0; j < 4u; j++) { double m[8], e = 0; fresh(); eng_set(S1, Q_OSC, T[j].osc); eng_set(S1, Q_WAVE, T[j].wave); eng_set(S1, Q_ED1, T[j].e1); eng_set(S1, Q_ED2, 64); eng_set(S1, Q_AMPEG, AE_GATE); eng_trig(S1, 48, 100); run(.3); n = run(.4);
+        for (a = 1; a <= 8; a++) { double c1 = 0, s1 = 0, f = 440 * pow(2, (48 - 69) / 12.) * a; for (i = 0; i < n; i++) { double w = .5 - .5 * cos(6.28318530718 * i / n); c1 += w * L[i] * cos(6.28318530718 * f * i / SR); s1 += w * L[i] * sin(6.28318530718 * f * i / SR); } m[a - 1] = 10 * log10(c1 * c1 + s1 * s1 + 1e-9); }
+        for (b = 1; b < 8; b++) if (T[j].h[b] > -30) e = fmax(e, fabs(m[b] - m[0] - T[j].h[b])); CHECK(e < 2.5, "type %d wave %d EDIT1 %d as recorded: %.1f dB off at most", T[j].osc, T[j].wave, T[j].e1, e); eng_untrig(S1, 48); run(.1); } }
     /* pitch */
     fresh(); eng_set(S1, Q_OSC, OSC_WAVE); eng_set(S1, Q_WAVE, 3); eng_trig(S1, 69, 100); n = run(.5);
     { double f = pitch(L + 4000, (int)n - 4000); CHECK(fabs(f - 440) < 1.6, "A4 is %.2f Hz", f); }

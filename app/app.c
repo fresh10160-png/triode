@@ -471,7 +471,7 @@ static int sysex_take(void)
 /* ------------------------------------------------------------------- phone --- */
 static uint32_t phone, ph_sync;          /* the USB session it said hello in; the bytes of a whole pattern sent */
 static uint8_t ph_ack, ph_acked, ph_saved, spk_quiet, ph_arp;
-#define PH_VER 3u
+#define PH_VER 4u
 static int ph_on(void) { return phone && phone == plat_usb_session(); }
 static uint32_t ph_head(uint8_t *f, uint8_t cmd) { f[0] = 0xF0; f[1] = 0x7D; f[2] = 0x54; f[3] = 0x52; f[4] = cmd; return 5; }
 static int ph_send(uint8_t *f, uint32_t n) { f[n++] = 0xF7; return plat_sysex_room() >= n + 8u && plat_sysex_send(f, n) == 0; }

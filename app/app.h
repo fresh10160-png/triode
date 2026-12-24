@@ -5,7 +5,7 @@
 #include "plat.h"
 #define APP_NAME "TRIODE"
 #ifndef APP_VERSION
-#define APP_VERSION "0.4.0"
+#define APP_VERSION "0.4.1"
 #endif
 #define APP_SPLASH_RGB RGB(150, 186, 240)
 #define APP_BLOCK 128u

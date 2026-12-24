@@ -11,16 +11,16 @@ def base(name):                           # a part's 32 with this sound in
 def note_of(cat): return {'BASS': 36, 'PAD': 57, 'CHORD': 57}.get(cat, 60)
 def play(p, n, s=.3, rel=.4, lev=100):
     p.q[9][Q['level']] = lev; load(p); TUBE.value = 0; run(.02); L.eng_trig(9, n, 100); a = run(s); L.eng_untrig(9, n); return np.concatenate([a, run(rel)], 1)
-# how much of it is up where a sound is told from another: the share of BRI's band, dB; the filter is opened until it is there
+# how much of it is up where a sound is told from another: the share of BRI's band, dB; the filter is turned until it is there
 BRI = {'BASS': (600, 5000, -17.), 'LEAD': (1800, 12000, -13.), 'PLUCK': (1500, 12000, -13.5), 'CHORD': (1500, 12000, -12.5), 'PAD': (1500, 12000, -17.)}
 DARK = {'DeepSine': -26, '88 Bass': -26, 'SubSaw': -21, 'DubBass': -24, 'DarkPad': -26, 'DubChord': -18, 'WarmPad': -21, 'SineLead': -26, 'Reese': -18, 'SweepPad': -22, 'AcidSaw': -19, 'AcidSqr': -19, 'WobbleBs': -16, 'ResoPluk': -12}
 def bright(p, cat, name):
     if cat not in BRI: return p
-    lo, hi, want = BRI[cat]; want = DARK.get(name, want); q = p.q[9]
+    lo, hi, want = BRI[cat]; want = DARK.get(name, want); q = p.q[9]; least = q[Q['cut']] - 9
     for k in range(30):
         a = play(p, note_of(cat), .5, .1); F = np.abs(np.fft.rfft(a.mean(0))) ** 2; f = np.fft.rfftfreq(a.shape[1], 1 / 44100); r = 10 * np.log10(F[(f > lo) & (f < hi)].sum() / F[(f > 25) & (f < 16000)].sum())
-        if r > want - .7 or q[Q['cut']] >= 118 or k == 29: return p
-        q[Q['cut']] = min(127, q[Q['cut']] + (3 if r < want - 6 else 1))
+        if want - .7 < r < want + 1.5 or (r <= want and q[Q['cut']] >= 118) or (r > want and q[Q['cut']] <= least) or k == 29: return p
+        q[Q['cut']] = min(127, q[Q['cut']] + (3 if r < want - 6 else 1)) if r < want else q[Q['cut']] - (3 if r > want + 6 else 1)
 _made = {}
 def sound(name):                          # the finished 32, its LEVEL too
     if name not in _made:

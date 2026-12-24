@@ -1,6 +1,6 @@
 # Where the sounds come from
 
-**Drums.** 207 names, each a one-shot at four bits a sample (`app/dsp/smp.c`, 129 of them, 22 to 44 kHz) with its own speed, fall,
+**Drums.** 207 names, each a one-shot at four bits a sample (`app/dsp/smp.c`, 125 of them, 22 to 44 kHz) with its own speed, fall,
 low-pass, push and level (`app/tools/drums.txt`). Two kinds:
 
 - recordings in the public domain: Michael Fischer's TR-808, Karoryfer's Frankensnare, Unruly, Swirly and Big Rusty Drums, the

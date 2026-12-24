@@ -120,7 +120,7 @@ void eng_defaults(pat_t *p)
     for (i = 0; i < sizeof *p; i++) b[i] = 0;
     p->magic = PAT_MAGIC;
     for (i = 0; i < 8u; i++) p->name[i] = "Init    "[i];
-    p->bpm10 = 1300; p->len = 1; p->beat = BT_16; p->last = 16; p->swing = 50; p->roll = 2; p->scale = 13; p->centre = 60;
+    p->bpm10 = 1300; p->len = 1; p->beat = BT_16; p->last = 16; p->swing = 50; p->roll = 2; p->scale = 13; p->centre = 60; p->lpf12 = 1;
     p->fx[0].type = FX_REV; p->fx[0].e1 = 60; p->fx[0].e2 = 60;
     p->fx[1].type = FX_BPMD; p->fx[1].e1 = 74; p->fx[1].e2 = 60;
     p->fx[2].type = FX_CHO; p->fx[2].e1 = 30; p->fx[2].e2 = 40;
