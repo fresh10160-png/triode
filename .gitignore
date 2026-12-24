@@ -1,0 +1,8 @@
+app/build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+__pycache__/
+app/web/words/

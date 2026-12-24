@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "triode",
+  "name": "TRIODE",
+  "author": "Juso",
+  "license": "MPL-2.0",
+  "tagline": "a tube groovebox on the FM-1 and an Android phone",
+  "description": "Nine drum parts, five synth parts with sixteen oscillators, three effects of sixteen types, a modelled pair of triodes and a sequencer of 128 steps with motion, after a well-known tube groovebox of 2003.",
+  "tags": ["synth"],
+  "install": "https://fresh10160-png.github.io/triode/install/",
+  "site": "https://fresh10160-png.github.io/triode/",
+  "source": "https://github.com/fresh10160-png/triode",
+  "screenshot": "docs/img/fm1.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader"]
+  },
+  "credits": "Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Not affiliated with Korg or M-VAVE."
+}

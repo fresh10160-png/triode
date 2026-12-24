@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+package hr.juso.triode
+import android.app.Application
+import android.graphics.*
+import android.view.MotionEvent
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.*
+import org.robolectric.annotation.*
+import java.io.*
+
+/** The app's panel against the FM-1's own firmware in the simulator, over the link's real bytes. */
+@RunWith(RobolectricTestRunner::class) @Config(sdk = [35], application = Application::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+class UiTest {
+    private val dir = File("/tmp/uit").also { it.mkdirs() }
+    private inner class H : Host { var n = ""; override fun importFile() { n = "in" }; override fun exportFile() { n = "out" }; override fun rename() { n = "name" }; override fun monitor(on: Boolean) { n = "mon" }; override fun record(on: Boolean) { n = "rec" }; override fun buzz() {}; override fun install() { n = "install" }; override fun kept() = listOf("Dubby", "House 2") }
+    private val host = H(); private lateinit var v: Panel; private lateinit var s: Sim; private var U = 1f; private var T = 1000L
+    private fun open(w: Int, h: Int, live: Boolean = true) { s = Sim(); s.run(400); if (live) { s.link.open(); s.run(1500) }; v = Panel(RuntimeEnvironment.getApplication(), s.link, host); size(w, h) }
+    private fun size(w: Int, h: Int) { v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, 1 shl 30), android.view.View.MeasureSpec.makeMeasureSpec(h, 1 shl 30)); v.layout(0, 0, w, h); U = h / 400f }
+    private fun shot(n: String) { val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(dir, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    private fun ev(a: Int, x: Float, y: Float) { T += 16; val e = MotionEvent.obtain(1000, T, a, x, y, 0); v.onTouchEvent(e); e.recycle() }
+    private fun tap(p: Pair<Float, Float>) { ev(0, p.first, p.second); s.run(20); ev(1, p.first, p.second); s.run(100) }
+    private fun drag(x: Float, y: Float, x2: Float, y2: Float) { ev(0, x, y); for (i in 1..20) { ev(2, x + (x2 - x) * i / 20, y + (y2 - y) * i / 20); if (i % 4 == 0) s.run(10) }; ev(1, x2, y2); s.run(120) }
+    private fun btn(n: String) = v.find(n) ?: error("no button $n")
+    private fun q(part: Int, k: Int) = Pattern.u(s.link.pat, Pattern.q(part, k))
+    @Suppress("UNCHECKED_CAST") private fun wd() = Panel::class.java.getDeclaredField("wd").apply { isAccessible = true }.get(v) as List<Panel.Wg>
+    private fun knob(at: Int): Pair<Float, Float> { for (w in wd()) { val k = (if (w is Panel.Only) w.i else w) as? Panel.Knob ?: continue; if (k.q().at == at && w.has(w.x + w.w / 2, w.y + w.h / 2)) return (w.x + w.w / 2) * U to (w.y + w.h / 2) * U }; error("no knob") }
+    private fun good() = assertTrue(s.bad.toString(), s.bad.isEmpty())
+
+    @Test fun panel() { open(2400, 1080); assertTrue(s.link.live); assertEquals("TubeHous", Pattern.name(s.link.pat)); shot("0drum")
+        tap(v.partKey(9)); s.expect("part", 9); shot("1synth")
+        val a = q(9, Q.CUT); knob(Pattern.q(9, Q.CUT)).let { drag(it.first, it.second, it.first, it.second - 80 * U) }; assertTrue(q(9, Q.CUT) > a + 20); s.expect("q${Q.CUT}", q(9, Q.CUT))
+        v.partKey(3).let { tap(it) }; s.expect("part", 3); val on = Pattern.on(s.link.pat, 3, 2); tap(v.stepAt(2)); assertEquals(!on, Pattern.on(s.link.pat, 3, 2)); s.expect("step2", if (on) 0 else 1)
+        tap(btn("▶")); s.run(700); s.expect("playing", 1); assertTrue(s.link.status!!.playing); tap(v.partKey(0)); s.run(300); shot("2play"); good()
+        tap(btn("MUTE")); tap(v.partKey(0)); s.expect("mute", 1); shot("3mute"); tap(v.partKey(0)); s.expect("mute", 0); tap(btn("MUTE"))
+        s.link.select(1); s.run(5000); assertEquals("AcidTube", Pattern.name(s.link.pat)); tap(v.partKey(9)); shot("4acid"); s.expect("pat", 1); good()
+        s.cmd("shot a_fm1.png"); s.run(20); s.close() }
+    @Test fun pages() { open(2400, 1080); tap(v.partKey(9)); v.page = Panel.Page.PATTERNS; s.run(800); shot("5patterns"); tap(btn("PHONE")); shot("5phone"); v.page = Panel.Page.SETUP; shot("6setup"); v.page = Panel.Page.NOTES; shot("7notes")
+        s.link.select(13); s.run(400); v.page = Panel.Page.NOTES; val n0 = (0 until 32).count { Pattern.note(s.link.pat, 9, it) != 0 }; drag(700 * 1f, 40 * U + 100 * U, 900f, 140 * U); assertEquals(n0 + 1, (0 until 32).count { Pattern.note(s.link.pat, 9, it) != 0 }); shot("7lofi"); tap(v.partKey(0)); v.page = Panel.Page.NOTES; shot("7drums")
+        tap(v.partKey(9)); v.page = Panel.Page.MOTION; drag(1250f, 205 * U, 2300f, 60 * U); assertEquals(1, Pattern.motions(s.link.pat)); shot("8motion"); val i = Pattern.motion(s.link.pat, 9, Q.CUT); assertTrue(i >= 0); assertTrue(Pattern.u(s.link.pat, O.MOT + i * 128 + 28) > Pattern.u(s.link.pat, O.MOT + i * 128 + 12) + 60)
+        v.page = Panel.Page.SONG; s.run(100); v.build(); tap(btn("ADD A14")); s.link.select(2); s.run(300); tap(btn("ADD A03")); s.run(200); assertEquals(4, s.link.songs[0]!!.size); tap(btn("PLAY AS A SONG")); s.run(500); s.expect("song", 1); assertTrue(s.link.status!!.playing); shot("9song"); s.link.askSong(0); s.run(100); assertEquals(4, s.link.songs[0]!!.size); s.link.song(0); s.link.play(0); s.run(100)
+        v.page = Panel.Page.SOUND; v.usbIn = true; v.monitoring = true; for (k in v.scope.indices) v.scope[k] = (Math.sin(k * .11) * .5 + Math.sin(k * .31) * .2).toFloat(); shot("10sound"); good()
+        s.link.save(5); s.run(1500); s.expect("pat", 32 + 5); assertEquals("BoomBap1", s.link.names[37]); v.page = Panel.Page.PATTERNS; tap(btn("B 1-32")); shot("5user"); s.close() }
+    @Test fun play() { open(2400, 1080); tap(v.partKey(9)); tap(btn("KEYBOARD")); val (x, y) = v.stepAt(3); ev(0, x, y); s.run(60); shot("11keys"); assertTrue(s.link.status!!.sounding shr 9 and 1 == 1); ev(1, x, y); s.run(60)
+        ev(0, 30 * U, 330 * U); s.run(300); shot("12ribbon"); assertTrue(s.link.status!!.sounding shr 9 and 1 == 1); ev(1, 30 * U, 330 * U); s.run(2500); assertEquals(0, s.link.status!!.sounding shr 9 and 1); good(); s.close() }
+    /** the FM-1's own hands: what is turned there shows here, and both agree to the byte */
+    @Test fun fromTheFm1() { open(2400, 1080); s.cmd("turn K1 5"); s.run(300); val a = q(0, Q.PITCH); assertTrue(a != 64); s.expect("q1", a); s.cmd("press PLAY"); s.run(60); s.cmd("release PLAY"); s.run(400); assertTrue(s.link.status!!.playing); assertTrue(s.link.status!!.synced); good(); s.close() }
+    @Test fun otherScreens() { open(1920, 1080, false); shot("s169"); tap(400f to 130 * U); s.link.open(); s.run(1500); size(1920, 1080); shot("s169live"); size(2000, 1200); shot("stab"); size(2340, 1080); shot("s195"); s.close() }
+    @Test fun icon() { val c = RuntimeEnvironment.getApplication(); val b = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888); val cv = Canvas(b); for (r in intArrayOf(R.drawable.icon_bg, R.drawable.icon_fg)) c.getDrawable(r)!!.let { it.setBounds(0, 0, 432, 432); it.draw(cv) }; File(dir, "icon.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+}

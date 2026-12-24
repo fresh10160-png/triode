@@ -1,0 +1,25 @@
+# TRIODE
+
+A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
+alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
+
+- Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds, each a small synthesizer, none a sample
+- Five synth parts, sixteen oscillator types, a filter of four types with drive, an EG, a modulation with six targets
+- Three effects of sixteen types, chained if you like
+- TUBE GAIN: two triodes, their curve measured from the original's output
+- 1 to 128 steps, swing, rolls of 2, 3 or 4, accents for drums and for synths, 24 motion sequences a pattern
+- An arpeggiator with ribbon and slider and 31 scales
+- 32 factory patterns, 64 of your own on the FM-1, any number on the phone, 16 songs
+- MIDI by the original's controller numbers, clock in and out; the sound over USB, to hear or record on the phone
+
+[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md)
+
+## Build
+
+    git submodule update --init --recursive && base/tools/setup_toolchain.sh
+    ./build.sh                                  # app/build/triode.fwsc
+    sh tests/run_tests.sh
+    cd android && gradle :app:assembleRelease   # TRIODE_KEY and TRIODE_PASS name your own signing key
+
+Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and felucca-bsp by Leo Kuroshita. MPL-2.0.
+Not affiliated with Korg or M-VAVE.

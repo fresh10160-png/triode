@@ -1,0 +1,12 @@
+# What the original is (sources: Korg EMX-1 Owner's Manual E1, Korg EMX1 Service Manual 4th ed., midi.guide's NRPN list, 207 recordings by R. Lopez Dato at 0/50/100 % tube gain)
+- DSP NEC uPD77213, 120 MHz, 2700 steps a sample at 44.1 kHz; CPU SH7709S; blocks of 50 samples (1.1 ms) between them; SRAM 256k x 16 for delays; codec AK4527B 24 bit; 2 x 12AX7EH, each a differential pair with a JFET current sink, low plate voltage, cross-coupled NJM2114.
+- Tube curve measured: symmetric; slope ~1.0 (0 %), 1.42 (50 %), 1.8 (100 %) for small signals; 100 %: 0.3 at .175, 0.5 at .35, 0.6 at .52, 0.66 at .7, 0.8 at .92. 50 %: .24 at .175, .49 at .375, .64 at .525, .74 at .675, .91 at .925.
+- 5 synth parts (mono), 9 drum parts (6A/6B and 7A/7B choke each other), synth accent, drum accent. 256 patterns.
+- Length 1..8 bars of up to 16 steps, beat 16 / 32 / 8Tri / 16Tri, last step. Swing 50..75 (not in triplets), swing switch a part. Roll 2/3/4 a step. Accent switch a part. Tempo 20..300.
+- 24 motion sequences a pattern; a part SMOOTH or TRIG HOLD, effects always smooth, switches and accent always trig hold.
+- Osc type by 8s of 128: Waveform, Dual, Chord, Unison, Ring, Sync, Cross, VPM, WS, Additive, Comb, Formant, Noise, PCM+Comb, PCM+WS, AudioIn+Comb.
+- Waveform EDIT1: saw->square, square->0 %, tri->tri at 3f, sine likewise. OSC2 pitch +-63 = +-2 oct, 47 = 1 oct, about 0: osc 2 silent. Sync/comb pitch 32 steps an octave (31, 63, 95, 127 = 1..4 oct). Harmonics = 0.25 x (v + 1). Chords 16, voicing -3..3. Unison 3..6 oscillators.
+- Filter LPF HPF BPF BPF+ (BPF added to the dry), drive = overdriven filter. Mod: saw, square, tri, S&H, EG; to pitch, edit1, edit2, cutoff, amp, pan; sync 8/1..1/64.
+- Drum pitch: 0; +-6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39 = semitones 1..12; 41, 43 .. 61, 63 = 13..24.
+- FX order: Reverb, BPM sync delay, Short delay, Mod delay, Grain shifter, Cho/Flg, Phaser, Ring mod, Talking mod, Pitch shifter, Compressor, Distortion, Decimator, EQ, LPF, HPF. Chain none / 1-2 / 2-3 / 1-2-3. Stereo: cho, phaser, ring, comp, decim, EQ, LPF, HPF; mono: reverb, mod delay, grain, talking, pitch, dist; cross: BPM delay, short delay.
+- Arpeggiator: ribbon = gate time (synth) or rate (drum), slider = pitch within one of 31 scales round the centre note.
