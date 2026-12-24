@@ -1,19 +1,42 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The screen: a graphite panel with copper lines, two tubes that glow with the sound, cream knobs. Included by app.c. */
-#define COL_BG RGB(20, 22, 28)
-#define COL_PAN RGB(12, 13, 17)
-#define COL_FACE RGB(38, 42, 52)
-#define COL_LN RGB(66, 72, 86)
-#define COL_CU RGB(222, 142, 78)
-#define COL_CUD RGB(110, 70, 42)
-#define COL_CREAM RGB(244, 232, 210)
-#define COL_TX RGB(160, 164, 176)
-#define COL_HI RGB(255, 252, 244)
-#define COL_REC RGB(255, 58, 48)
-#define COL_OFF RGB(58, 62, 74)
-#define COL_TEAL RGB(86, 206, 196)
-#define COL_HOT RGB(255, 150, 54)
+/* The screen, as a piece of the front it belongs to: a two-line display behind glass, four knobs on blue metal with the
+ * names printed, a row of part keys and sixteen step keys lit from below. Included by app.c. */
+#define COL_BG RGB(44, 74, 126)
+#define COL_BLUE_HI RGB(62, 96, 152)
+#define COL_BLUE_LO RGB(28, 50, 92)
+#define COL_PRINT RGB(236, 240, 246)
+#define COL_GLASS RGB(198, 209, 170)
+#define COL_GHOST RGB(186, 198, 158)
+#define COL_INK RGB(26, 34, 20)
+#define COL_BLACK RGB(10, 10, 11)
+#define COL_KEY RGB(208, 211, 206)
+#define COL_KEYD RGB(150, 153, 150)
+#define COL_LIT RGB(255, 74, 40)
+#define COL_LITH RGB(255, 176, 140)
+#define COL_REC RGB(255, 64, 36)
+#define COL_LAMP RGB(84, 22, 18)
 
+static const uint8_t DOTS[95][5] = {
+    {0x00, 0x00, 0x00, 0x00, 0x00}, {0x00, 0x00, 0x5F, 0x00, 0x00}, {0x00, 0x07, 0x00, 0x07, 0x00}, {0x14, 0x7F, 0x14, 0x7F, 0x14}, {0x24, 0x2A, 0x7F, 0x2A, 0x12},
+    {0x23, 0x13, 0x08, 0x64, 0x62}, {0x36, 0x49, 0x56, 0x20, 0x50}, {0x00, 0x08, 0x07, 0x03, 0x00}, {0x00, 0x1C, 0x22, 0x41, 0x00}, {0x00, 0x41, 0x22, 0x1C, 0x00},
+    {0x2A, 0x1C, 0x7F, 0x1C, 0x2A}, {0x08, 0x08, 0x3E, 0x08, 0x08}, {0x00, 0x80, 0x70, 0x30, 0x00}, {0x08, 0x08, 0x08, 0x08, 0x08}, {0x00, 0x00, 0x60, 0x60, 0x00},
+    {0x20, 0x10, 0x08, 0x04, 0x02}, {0x3E, 0x51, 0x49, 0x45, 0x3E}, {0x00, 0x42, 0x7F, 0x40, 0x00}, {0x72, 0x49, 0x49, 0x49, 0x46}, {0x21, 0x41, 0x49, 0x4D, 0x33},
+    {0x18, 0x14, 0x12, 0x7F, 0x10}, {0x27, 0x45, 0x45, 0x45, 0x39}, {0x3C, 0x4A, 0x49, 0x49, 0x31}, {0x41, 0x21, 0x11, 0x09, 0x07}, {0x36, 0x49, 0x49, 0x49, 0x36},
+    {0x46, 0x49, 0x49, 0x29, 0x1E}, {0x00, 0x00, 0x14, 0x00, 0x00}, {0x00, 0x40, 0x34, 0x00, 0x00}, {0x00, 0x08, 0x14, 0x22, 0x41}, {0x14, 0x14, 0x14, 0x14, 0x14},
+    {0x00, 0x41, 0x22, 0x14, 0x08}, {0x02, 0x01, 0x59, 0x09, 0x06}, {0x3E, 0x41, 0x5D, 0x59, 0x4E}, {0x7C, 0x12, 0x11, 0x12, 0x7C}, {0x7F, 0x49, 0x49, 0x49, 0x36},
+    {0x3E, 0x41, 0x41, 0x41, 0x22}, {0x7F, 0x41, 0x41, 0x41, 0x3E}, {0x7F, 0x49, 0x49, 0x49, 0x41}, {0x7F, 0x09, 0x09, 0x09, 0x01}, {0x3E, 0x41, 0x41, 0x51, 0x73},
+    {0x7F, 0x08, 0x08, 0x08, 0x7F}, {0x00, 0x41, 0x7F, 0x41, 0x00}, {0x20, 0x40, 0x41, 0x3F, 0x01}, {0x7F, 0x08, 0x14, 0x22, 0x41}, {0x7F, 0x40, 0x40, 0x40, 0x40},
+    {0x7F, 0x02, 0x1C, 0x02, 0x7F}, {0x7F, 0x04, 0x08, 0x10, 0x7F}, {0x3E, 0x41, 0x41, 0x41, 0x3E}, {0x7F, 0x09, 0x09, 0x09, 0x06}, {0x3E, 0x41, 0x51, 0x21, 0x5E},
+    {0x7F, 0x09, 0x19, 0x29, 0x46}, {0x26, 0x49, 0x49, 0x49, 0x32}, {0x03, 0x01, 0x7F, 0x01, 0x03}, {0x3F, 0x40, 0x40, 0x40, 0x3F}, {0x1F, 0x20, 0x40, 0x20, 0x1F},
+    {0x3F, 0x40, 0x38, 0x40, 0x3F}, {0x63, 0x14, 0x08, 0x14, 0x63}, {0x03, 0x04, 0x78, 0x04, 0x03}, {0x61, 0x59, 0x49, 0x4D, 0x43}, {0x00, 0x7F, 0x41, 0x41, 0x41},
+    {0x02, 0x04, 0x08, 0x10, 0x20}, {0x00, 0x41, 0x41, 0x41, 0x7F}, {0x04, 0x02, 0x01, 0x02, 0x04}, {0x40, 0x40, 0x40, 0x40, 0x40}, {0x00, 0x03, 0x07, 0x08, 0x00},
+    {0x20, 0x54, 0x54, 0x78, 0x40}, {0x7F, 0x28, 0x44, 0x44, 0x38}, {0x38, 0x44, 0x44, 0x44, 0x28}, {0x38, 0x44, 0x44, 0x28, 0x7F}, {0x38, 0x54, 0x54, 0x54, 0x18},
+    {0x00, 0x08, 0x7E, 0x09, 0x02}, {0x18, 0xA4, 0xA4, 0x9C, 0x78}, {0x7F, 0x08, 0x04, 0x04, 0x78}, {0x00, 0x44, 0x7D, 0x40, 0x00}, {0x20, 0x40, 0x40, 0x3D, 0x00},
+    {0x7F, 0x10, 0x28, 0x44, 0x00}, {0x00, 0x41, 0x7F, 0x40, 0x00}, {0x7C, 0x04, 0x78, 0x04, 0x78}, {0x7C, 0x08, 0x04, 0x04, 0x78}, {0x38, 0x44, 0x44, 0x44, 0x38},
+    {0xFC, 0x18, 0x24, 0x24, 0x18}, {0x18, 0x24, 0x24, 0x18, 0xFC}, {0x7C, 0x08, 0x04, 0x04, 0x08}, {0x48, 0x54, 0x54, 0x54, 0x24}, {0x04, 0x04, 0x3F, 0x44, 0x24},
+    {0x3C, 0x40, 0x40, 0x20, 0x7C}, {0x1C, 0x20, 0x40, 0x20, 0x1C}, {0x3C, 0x40, 0x30, 0x40, 0x3C}, {0x44, 0x28, 0x10, 0x28, 0x44}, {0x4C, 0x90, 0x90, 0x90, 0x7C},
+    {0x44, 0x64, 0x54, 0x4C, 0x44}, {0x00, 0x08, 0x36, 0x41, 0x00}, {0x00, 0x00, 0x77, 0x00, 0x00}, {0x00, 0x41, 0x36, 0x08, 0x00}, {0x02, 0x01, 0x02, 0x04, 0x02},
+};
 static void txt_c(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c) { cv_text(x - text_w(f, s) / 2, y, f, s, c); }
 static void cv_mix(int32_t x, int32_t y, uint16_t c, float a)    /* c over what is there, a 0..1 */
 {
@@ -25,181 +48,96 @@ static void cv_mix(int32_t x, int32_t y, uint16_t c, float a)    /* c over what 
     b = ((p & 31u) * (32u - k) + (uint32_t)(c & 31u) * k) >> 5;
     cv_px[(uint32_t)y * cv_w + (uint32_t)x] = swap16(r << 11 | g << 5 | b);
 }
-/* a knob: a dark cap, a ring that fills in copper, a mark where the saved pattern has it */
-static void knob(int32_t cx, int32_t cy, float v, float o, int mid, int touched, uint16_t col)
+/* letters of 5 x 8 points, three pixels a point, the glass showing the points that are off */
+static void dots(int32_t x, int32_t y, const char *s, uint32_t n)
 {
-    int32_t x, y;
-    float an = (v * 270.0f - 135.0f) * (1.0f / 360.0f), sx_ = fm_sin_turns(an), cx_ = fm_sin_turns(an + 0.25f), ov = o * 0.75f + 0.125f;
-    float lo = mid ? fm_minf(v, 0.5f) : 0.0f, hi = mid ? fm_maxf(v, 0.5f) : v;
-    lo = lo * 0.75f + 0.125f; hi = hi * 0.75f + 0.125f;
-    if (mid && hi - lo < 0.012f) { lo = 0.494f; hi = 0.506f; }
-    for (y = -20; y <= 20; y++) for (x = -20; x <= 20; x++) {
-        float r2 = (float)(x * x + y * y), r, t;
-        if (r2 > 410.0f) continue;
-        r = fm_sqrtf(r2);
-        if (r > 15.0f) {
-            float ax = fm_fabsf((float)x), ay = fm_fabsf((float)y), q = fm_minf(ax, ay) / fm_maxf(ax, ay), a = q * (0.1590f - 0.0308f * q * q + 0.0068f * q * q * q), w;
-            if (ax > ay) a = 0.25f - a;
-            a = y > 0 ? (x <= 0 ? a : 1.0f - a) : (x <= 0 ? 0.5f - a : 0.5f + a);
-            if (a < 0.122f || a > 0.878f) continue;
-            w = fm_clampf(r - 15.6f, 0.0f, 1.0f) * fm_clampf(19.6f - r, 0.0f, 1.0f);
-            cv_mix(cx + x, cy + y, a >= lo && a <= hi ? (touched ? COL_HI : col) : COL_LN, w);
-            if (o >= 0.0f && fm_fabsf(a - ov) < 0.010f) cv_mix(cx + x, cy + y, COL_HI, w);
-        } else {
-            cv_mix(cx + x, cy + y, COL_LN, fm_clampf(13.8f - r, 0.0f, 1.0f));
-            cv_mix(cx + x, cy + y, y < -4 ? RGB(50, 54, 66) : y > 6 ? RGB(18, 20, 26) : RGB(32, 35, 44), fm_clampf(12.8f - r, 0.0f, 1.0f));
-            t = (float)x * sx_ - (float)y * cx_;
-            if (t > 4.0f && t < 12.0f) cv_mix(cx + x, cy + y, COL_CREAM, fm_clampf(1.9f - fm_fabsf((float)x * cx_ + (float)y * sx_), 0.0f, 1.0f));
+    uint32_t i, c, r;
+    for (i = 0; i < n; i++) {
+        uint32_t ch = *s ? (uint32_t)(uint8_t)*s++ - 32u : 0u;
+        if (ch > 94u) ch = 31u;
+        for (c = 0; c < 5u; c++) for (r = 0; r < 8u; r++) {
+            int32_t dx = x + (int32_t)(i * 6u + c) * 3, dy = y + (int32_t)r * 3;
+            if (DOTS[ch][c] >> r & 1u) { cv_rect(dx, dy, 3, 3, RGB(84, 96, 68)); cv_rect(dx, dy, 2, 2, COL_INK); } else cv_rect(dx, dy, 2, 2, COL_GHOST);
         }
     }
 }
-/* a glass tube seen from the front, 22 x 42, its heater as bright as the gain and the sound make it */
-static void tube(int32_t x0, int32_t y0, float glow)
+static void metal(int32_t h, int32_t y0)                         /* blue, a little lighter at the top, grained */
 {
-    int32_t x, y;
-    for (y = -4; y < 46; y++) for (x = -8; x < 30; x++) {
-        float dx = ((float)x - 10.5f) * (1.0f / 11.0f), top = y < 11 ? (11.0f - (float)y) * (1.0f / 11.0f) : 0.0f, d = dx * dx + top * top, e;
-        float hx = ((float)x - 10.5f) * 0.12f, hy = ((float)y - 26.0f) * 0.06f, h = hx * hx + hy * hy;
-        cv_mix(x0 + x, y0 + y, COL_HOT, glow * 0.85f / (1.0f + 5.0f * h) - 0.10f);
-        if (y < 0 || y > 37) continue;
-        if (d <= 1.0f) {
-            e = fm_clampf((d - 0.72f) * 5.0f, 0.0f, 1.0f);
-            cv_mix(x0 + x, y0 + y, RGB(150, 160, 178), 0.10f + 0.42f * e);
-            if (x >= 4 && x <= 17 && y >= 12 && y <= 33) {       /* the plate, a slot in it, the heater behind */
-                int slot = x >= 9 && x <= 12;
-                if (slot) cv_mix(x0 + x, y0 + y, glow > 0.55f ? RGB(255, 226, 150) : COL_HOT, 0.25f + glow);
-                else cv_mix(x0 + x, y0 + y, y % 5 == 0 ? RGB(40, 42, 50) : RGB(86, 90, 104), 0.85f);
-            }
-            if (x == 4 && y > 7 && y < 32) cv_mix(x0 + x - 1, y0 + y, COL_HI, 0.35f);
-            if (y < 6 && x > 7 && x < 14) cv_mix(x0 + x, y0 + y, RGB(190, 196, 210), 0.35f);
-        }
-    }
-    cv_rect(x0 + 1, y0 + 37, 20, 6, RGB(70, 52, 40)); cv_rect(x0 + 1, y0 + 37, 20, 1, COL_CU);
+    int32_t y;
+    uint32_t r = 7u + (uint32_t)y0, i;
+    for (y = 0; y < h; y++) { float t = (float)(y + y0) * (1.0f / 240.0f); cv_rect(0, y, 240, 1, RGB((uint32_t)(60.0f - 30.0f * t), (uint32_t)(94.0f - 40.0f * t), (uint32_t)(150.0f - 54.0f * t))); }
+    for (i = 0; i < (uint32_t)h * 24u; i++) { r = r * 1664525u + 1013904223u; cv_mix((int32_t)((r >> 8) % 240u), (int32_t)((r >> 18) % (uint32_t)h), r >> 31 ? 0xFFFFu : 0u, 0.05f); }
 }
-static float loud(void)                  /* the level out, for the glow: quick up, slow down */
+/* a ribbed black knob with a white line, the scale printed round it; a lamp where the saved pattern has it */
+static void knob(int32_t cx, int32_t cy, float v, float o, int mid, float live)
 {
-    static float v;
-    uint32_t n, i;
-    const float *s = eng_scope(&n);
-    float m = 0.0f;
-    for (i = 0; i < 256u; i += 3u) { float a = fm_fabsf(s[i]) * 0.5f; if (a > m) m = a; }
-    v = m > v ? m : v + (m - v) * 0.25f;
-    return v;
-}
-static void curve(const float *v, int32_t n, int32_t x0, int32_t w, int32_t y0, int32_t h, uint16_t c)
-{
-    int32_t i, py = 0;
-    for (i = 0; i < w; i++) {
-        float p = (float)i * (float)(n - 1) / (float)(w - 1), f, a;
-        int32_t k = (int32_t)p, y;
-        if (k > n - 2) k = n - 2;
-        f = p - (float)k; a = fm_clampf(v[k] + f * (v[k + 1] - v[k]), 0.0f, 1.0f);
-        y = y0 + h - 2 - (int32_t)(a * (float)(h - 2));
-        if (i) cv_line(x0 + i - 1, py, x0 + i, y, c);
-        cv_pset(x0 + i, y + 1, c);
-        py = y;
+    int32_t x, y, i;
+    float an = (v * 270.0f - 135.0f) * (1.0f / 360.0f), sx_ = fm_sin_turns(an), cx_ = fm_sin_turns(an + 0.25f);
+    for (i = 0; i <= 10; i++) {
+        float a = ((float)i * 27.0f - 135.0f) * (1.0f / 360.0f), s = fm_sin_turns(a), c = fm_sin_turns(a + 0.25f), r1 = i % 5 ? 18.0f : 19.5f;
+        cv_line(cx + (int32_t)(s * 16.0f + 30.5f) - 30, cy - (int32_t)(c * 16.0f + 30.5f) + 30, cx + (int32_t)(s * r1 + 30.5f) - 30, cy - (int32_t)(c * r1 + 30.5f) + 30, COL_PRINT);
     }
-}
-static void draw_graph(uint32_t g, int32_t x0, int32_t y0, int32_t w, int32_t h)
-{
-    float v[48];
-    int32_t i;
-    const uint8_t *q = P.q[part];
-    cv_rect(x0, y0, w, h, COL_PAN);
-    cv_rect(x0, y0 + h / 2, w, 1, COL_FACE);
-    if (g == G_VCF && part >= NDR && part < NPT) {                /* what the filter lets through, 20 Hz .. 20 kHz */
-        float fc = 24.0f * fm_exp2f((float)eng_live_q(part, Q_CUT) * (9.63f / 127.0f)), k = 2.0f * fm_exp2f(-5.0f * (float)eng_live_q(part, Q_RES) / 127.0f);
-        for (i = 0; i < 48; i++) {
-            float f = 20.0f * fm_exp2f((float)i * (10.0f / 47.0f)) / fc, a = 1.0f - f * f, d = a * a + k * k * f * f, m = 1.0f / fm_sqrtf(d + 1e-4f);
-            switch (q[Q_FTYPE]) { case FT_LPF: if (!P.lpf12) m *= 1.0f / fm_sqrtf(1.0f + f * f * f * f); break; case FT_HPF: m *= f * f; break; case FT_BPF: m *= f * (k < 0.6f ? 0.6f : k); break; default: m = m * f * 0.9f + 0.7f; break; }
-            v[i] = 0.55f + 0.11f * fm_log2f(m + 1e-4f);
-        }
-        curve(v, 48, x0, w, y0, h, COL_CU);
-    } else if (g == G_LFO) {
-        float dep = ((float)q[Q_MDEP] - 64.0f) / 63.0f;
-        for (i = 0; i < 48; i++) {
-            float t = (float)i * (3.0f / 48.0f), p = t - (float)(int32_t)t, m;
-            switch (q[Q_MTYPE]) {
-            case MT_SAW: m = 1.0f - 2.0f * p; break;
-            case MT_SQU: m = p < 0.5f ? 1.0f : -1.0f; break;
-            case MT_TRI: m = p < 0.25f ? 4.0f * p : p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f; break;
-            case MT_SH: { static const float R[6] = {0.4f, -0.7f, 0.9f, -0.2f, 0.6f, -0.9f}; m = R[(int32_t)(t * 2.0f) % 6]; break; }
-            default: m = fm_exp2f(-t * 2.4f); break;
-            }
-            v[i] = 0.5f + 0.46f * m * dep;
-        }
-        curve(v, 48, x0, w, y0, h, COL_TEAL);
-    } else if (g == G_EG) {
-        float t60 = q[Q_EGT] >= 127u ? 1e6f : 0.006f * fm_exp2f((float)q[Q_EGT] * (10.6f / 127.0f));
-        for (i = 0; i < 48; i++) { float t = fm_exp2f((float)i * (10.0f / 47.0f)) * 0.004f; v[i] = (part < NPT && q[Q_AMPEG] == AE_EG) ? fm_exp2f(-5.0f * t / t60) : t < t60 ? 0.96f : 0.02f; }
-        curve(v, 48, x0, w, y0, h, COL_CU);
-    } else {
-        uint32_t n, k, at;
-        const float *s = eng_scope(&n);
-        int32_t py = 0;
-        at = n - 250u;
-        for (k = 0; k < 86u; k++, at++) if (s[at & 255u] <= 0.0f && s[(at + 1u) & 255u] > 0.0f) break;            /* stands still on a steady tone */
-        for (i = 0; i < w; i++) {
-            float a = s[(at + (uint32_t)i) & 255u] * 0.62f;
-            int32_t y = y0 + h / 2 - (int32_t)(fm_clampf(a, -1.0f, 1.0f) * (float)(h / 2 - 1));
-            if (i) cv_line(x0 + i - 1, py, x0 + i, y, COL_HOT);
-            py = y;
-        }
+    if (mid) { cv_rect(cx - 2, cy - 21, 5, 1, COL_PRINT); cv_rect(cx - 1, cy - 20, 3, 1, COL_PRINT); }
+    for (y = -14; y <= 18; y++) for (x = -14; x <= 17; x++) {
+        float r = fm_sqrtf((float)(x * x + y * y)), q = fm_sqrtf((float)((x - 3) * (x - 3) + (y - 4) * (y - 4))), t, l;
+        if (r > 13.6f) { cv_mix(cx + x, cy + y, 0, 0.55f * fm_clampf((15.0f - q) * 0.3f, 0.0f, 1.0f)); if (r > 14.2f) continue; }
+        l = fm_clampf(0.5f - (float)(x + y) * 0.035f, 0.0f, 1.0f);
+        if (r > 10.4f) { uint32_t g = (uint32_t)(14.0f + 62.0f * l * l); if (((x * 5 + y * 3) & 3) == 0) g = g * 2u / 3u; cv_mix(cx + x, cy + y, RGB(g, g, g + 2u), fm_clampf(14.2f - r, 0.0f, 1.0f)); }
+        else { uint32_t g = (uint32_t)(30.0f + 42.0f * l); cv_pset(cx + x, cy + y, RGB(g, g + 1u, g + 4u)); }
+        t = (float)x * sx_ - (float)y * cx_;
+        if (t > 1.5f && t < 13.2f) cv_mix(cx + x, cy + y, 0xFFFFu, fm_clampf(1.7f - fm_fabsf((float)x * cx_ + (float)y * sx_), 0.0f, 1.0f));
     }
+    if (live >= 0.0f) o = live;
+    if (o >= 0.0f) { float a = (o * 270.0f - 135.0f) * (1.0f / 360.0f); int32_t lx = cx + (int32_t)(fm_sin_turns(a) * 17.5f + 30.5f) - 30, ly = cy - (int32_t)(fm_sin_turns(a + 0.25f) * 17.5f + 30.5f) + 30; if (live >= 0.0f || fm_fabsf(o - v) > 0.012f) { cv_rect(lx - 1, ly - 1, 3, 3, COL_REC); } }
+}
+static void key_(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t lit)      /* a rubber key: 0 off, 1 half, 2 lit */
+{
+    cv_rect(x - 1, y - 1, w + 2, h + 2, COL_BLACK);
+    cv_rect(x, y, w, h, lit == 2u ? COL_LIT : lit ? RGB(232, 140, 118) : COL_KEY);
+    if (lit == 2u && h > 16) { cv_rect(x + 2, y + h / 3, w - 4, h / 2, RGB(255, 112, 74)); cv_rect(x + 3, y + h / 3 + 3, w - 6, h / 2 - 6, COL_LITH); }
+    cv_rect(x, y, w, 1, 0xFFFFu); cv_rect(x, y + h - 1, w, 1, lit ? RGB(176, 48, 28) : COL_KEYD);
+    cv_pset(x, y, COL_BLACK); cv_pset(x + w - 1, y, COL_BLACK); cv_pset(x, y + h - 1, COL_BLACK); cv_pset(x + w - 1, y + h - 1, COL_BLACK);
 }
 static void draw_top(void)
 {
     const page_t *pg = page_now();
-    char t[32], u[12];
-    int32_t x, i, n = SEC_N[ui.sec];
-    float lv = loud(), gl;
-    cv_begin(240, 100, COL_BG);
-    /* the pattern, the tempo, what runs */
-    pat_name(ui.saving ? ui.slot + (int32_t)NFACT : ui.want, t);
-    x = cv_text(6, 2, &FONT_M, t, ui.want != ui.pat && !ui.saving ? COL_TX : COL_CU);
-    if (ui.msg_until && plat_ms() < ui.msg_until) {
-        x = cv_text(x + 8, 7, &FONT_XS, ui.msg[0], COL_CU);
-        cv_text(x + 6, 6, &FONT_B, ui.msg[1], COL_HI);
-    } else if (led.k && !ui.saving) {
-        prm_text(led.k, prm_get(&P, led.k), t);
-        x = cv_text(x + 8, 7, &FONT_XS, prm_name(led.k), COL_CU);
-        cv_text(x + 6, 6, &FONT_B, t, COL_HI);
-    } else {
-        for (i = 0; i < 8; i++) t[i] = P.name[i];
-        for (i = 8; i && t[i - 1] == ' '; i--) { }
-        t[i] = 0;
-        if (ui.dirty) cat(t, "*");
-        cv_text(x + 8, 6, &FONT_B, t, COL_HI);
-        itoa_((eng_ext() ? P.bpm10 : P.bpm10) / 10, t); u[0] = '.'; u[1] = (char)('0' + P.bpm10 % 10); u[2] = 0; cat(t, u);
-        x = 222 - text_w(&FONT_B, t);
-        cv_text(x, 6, &FONT_B, t, eng_ext() ? COL_TEAL : COL_TX);
+    char a[32], b[32], u[12];
+    int32_t i, x, n = SEC_N[ui.sec];
+    uint32_t lv, k;
+    int msg = ui.msg_until && plat_ms() < ui.msg_until;
+    eng_level(&lv);
+    a[0] = b[0] = 0;
+    if (msg) { cat(a, ui.msg[0]); cat(b, ui.msg[1]); }
+    else if (ui.saving) { cat(a, "WRITE TO"); pat_name(ui.slot + (int32_t)NFACT, b); cat(b, user_len((uint32_t)ui.slot) ? " IN USE" : " EMPTY"); }
+    else if (led.k) { cat(a, prm_name(led.k)); prm_text(led.k, prm_get(&P, led.k), b); }
+    else {
+        pat_name(ui.want, a); cat(a, " ");
+        for (i = 0; i < 8; i++) u[i] = P.name[i];
+        for (i = 8; i && u[i - 1] == ' '; i--) { }
+        u[i] = 0; cat(a, u);
+        cat(b, PART_SH[part]); cat(b, " ");
+        if (ui.sec == S_FX && ui.page[S_FX] < 3u) { b[0] = 'F'; b[1] = 'X'; b[2] = (char)('1' + ui.page[S_FX]); b[3] = ' '; b[4] = 0; cat(b, FX_NM[P.fx[ui.page[S_FX]].type]); }
+        else if (part < NDR) cat(b, DRUM_NAME[P.q[part][Q_WAVE]]); else if (part < NPT) cat(b, OSC_NM[P.q[part][Q_OSC]]); else cat(b, "ACCENT");
     }
-    cv_rect(228, 6, 7, 7, eng_playing() && (eng_step() & 3) < 2 ? COL_CU : COL_OFF);
-    cv_rect(228, 16, 7, 7, eng_rec ? COL_REC : COL_OFF);
-    cv_rect(0, 28, 240, 1, COL_CU);
-    /* the part and its wave */
-    t[0] = 0; cat(t, PART_NM[part]);
-    cv_rect(0, 29, 240, 71, COL_FACE);
-    x = cv_text(6, 32, &FONT_B, t, part >= NDR && part < NPT ? COL_TEAL : COL_CU);
-    if (part < NPT && (eng_mute >> part & 1u)) cv_text(x + 6, 33, &FONT_XS, "MUTE", COL_REC);
-    else if (ph_on()) cv_text(x + 6, 33, &FONT_XS, "PHONE", COL_TX);
-    t[0] = 0;
-    if (ui.sec == S_FX && ui.page[S_FX] < 3u) cat(t, FX_NM[P.fx[ui.page[S_FX]].type]);
-    else if (part < NDR) cat(t, DRUM_NAME[P.q[part][Q_WAVE]]);
-    else if (part < NPT) { cat(t, OSC_NM[P.q[part][Q_OSC]]); osc_wave_name(P.q[part][Q_OSC], P.q[part][Q_WAVE], u); cat(t, " "); if (u[0] != '-') cat(t, u); }
-    else cat(t, "ACCENT LEVEL");
-    cv_text(6, 48, &FONT_B, t, COL_HI);
-    draw_graph(ui.saving || ui.steps ? G_SCOPE : pg->g, 6, 66, 160, 30);
-    gl = 0.10f + (float)eng_tube * (0.45f / 127.0f) + lv * (0.25f + (float)eng_tube * (0.5f / 127.0f));
-    tube(180, 45, gl); tube(210, 45, gl);
-    /* what the knobs are on */
-    t[0] = 0;
-    if (ui.saving) cat(t, "SAVE"); else if (ui.steps && ui.kstep) { cat(t, "STEP "); itoa_(ui.kstep, u); cat(t, u); }
-    else if (ui.sec == S_GLO && ui.page[S_GLO] == 3u) { cat(t, "CPU "); itoa_((int32_t)plat_cpu_pct(), u); cat(t, u); cat(t, "%"); if (plat_xruns()) { cat(t, " LATE "); itoa_((int32_t)plat_xruns(), u); cat(t, u); } }
-    else cat(t, pg->nm);
-    x = 234 - text_w(&FONT_XS, t);
-    cv_text(x, 31, &FONT_XS, t, COL_TX);
-    if (part < NPT && !ui.saving) for (i = 0; i < n; i++) cv_rect(x - 6 - (n - i) * 6, 37, 4, 4, i == ui.page[ui.sec] ? COL_CU : COL_LN);
+    cv_begin(240, 100, COL_BLACK);
+    cv_rect(0, 0, 240, 1, COL_BLUE_HI); cv_rect(0, 0, 1, 100, COL_BLUE_HI); cv_rect(0, 98, 240, 2, COL_BLUE_LO);
+    cv_rect(5, 5, 230, 90, COL_GLASS); cv_rect(5, 5, 230, 2, RGB(140, 150, 116)); cv_rect(5, 7, 230, 1, RGB(176, 188, 148)); cv_rect(5, 5, 1, 90, RGB(150, 160, 126));
+    dots(13, 11, a, 12); dots(13, 39, b, 12);
+    /* the page, what runs, the tempo */
+    b[0] = 0;
+    if (ui.steps && ui.kstep) { cat(b, "STEP "); itoa_(ui.kstep, u); cat(b, u); }
+    else if (ui.sec == S_GLO && ui.page[S_GLO] == 3u) { cat(b, "LOAD "); itoa_((int32_t)plat_cpu_pct(), u); cat(b, u); cat(b, "%"); }
+    else if (part < NPT || ui.sec >= S_FX) { cat(b, pg->nm); if (ui.sec != S_FX || ui.page[S_FX] == 3u) { cat(b, " "); itoa_(ui.page[ui.sec] + 1, u); cat(b, u); cat(b, "/"); itoa_(n, u); cat(b, u); } }
+    else cat(b, "ACCENT");
+    cv_text(13, 68, &FONT_XS, b, COL_INK);
+    itoa_(P.bpm10 / 10, b); u[0] = '.'; u[1] = (char)('0' + P.bpm10 % 10); u[2] = 0; cat(b, u);
+    x = 227 - text_w(&FONT_XS, b);
+    cv_text(x, 68, &FONT_XS, b, COL_INK);
+    if (eng_playing()) for (i = 0; i < 5; i++) cv_rect(x - 12 + i, 73 + i, 1, 9 - 2 * i, COL_INK);
+    if (eng_rec) cv_rect(x - 24, 73, 8, 8, COL_INK);
+    if (ph_on()) { cv_rect(x - 38, 71, 7, 12, COL_INK); cv_rect(x - 37, 73, 5, 7, COL_GLASS); }
+    if (ui.dirty) cv_rect(x - 48, 75, 4, 4, COL_INK);
+    for (k = 0; k < NPT; k++) cv_rect(13 + (int32_t)k * 15 + (k >= NDR ? 5 : 0), 87, 13, 4, eng_mute >> k & 1u ? COL_GLASS : lv >> k & 1u ? COL_INK : RGB(158, 170, 132));
     cv_blit(0, 0);
 }
 static void draw_params(void)
@@ -208,36 +146,39 @@ static void draw_params(void)
     char t[24];
     int lit = ui.rk_t && plat_ms() - ui.rk_t < 700u;
     cv_begin(240, 78, COL_BG);
+    metal(78, 100);
     if (ui.saving) {
         int32_t x = 14, i;
         int used = user_len((uint32_t)ui.slot) != 0;
-        cv_text(14, 6, &FONT_XS, used ? "IN USE: PRESS SAVE TO REPLACE" : "EMPTY: PRESS SAVE", used ? COL_REC : COL_TEAL);
+        cv_text(14, 6, &FONT_XS, used ? "IN USE: PRESS SAVE TO REPLACE" : "EMPTY: PRESS SAVE", used ? COL_PRINT : COL_PRINT);
         for (i = 0; i < 8; i++) {
             t[0] = P.name[i] < 32 ? ' ' : P.name[i]; t[1] = 0;
-            cv_rect(x, 26, 24, 24, i == ui.name_at ? COL_CU : COL_FACE);
-            txt_c(x + 12, 30, &FONT_B, t, i == ui.name_at ? COL_BG : COL_HI);
+            cv_rect(x, 26, 24, 24, i == ui.name_at ? COL_PRINT : COL_BLUE_LO);
+            txt_c(x + 12, 30, &FONT_B, t, i == ui.name_at ? COL_BLUE_LO : COL_PRINT);
             x += 27;
         }
-        cv_text(14, 56, &FONT_XS, "PRESET: PLACE   K1 K2: NAME", COL_TX);
+        cv_text(14, 56, &FONT_XS, "PRESET: PLACE   K1 K2: NAME", COL_PRINT);
         cv_blit(0, 100);
         return;
     }
+    (void)lit;
     for (k = 0; k < 4u; k++) {
         int32_t cx = (int32_t)k * 60 + 30, v, lo, hi;
         uint32_t q = page_now()->k[k], i = q & 0xFFu, kind = q & 0xF00u;
-        int hot = lit && ui.rk == k, mid;
+        int mid, inv = kind == K_Q && (i == Q_OSC || i == Q_ED1 || i == Q_ED2 || i == Q_CUT || i == Q_EGI || i == Q_RES || i == Q_DRV || i == Q_FTYPE);
+        const char *nm;
         if (ui.steps && ui.kstep && part >= NDR && part < NPT) {
             uint32_t s = ui.kstep - 1u;
-            static const char *const N[4] = {"NOTE", "GATE", "OCTAVE", "ACCENT"};
+            static const char *const N[4] = {"NOTE NO.", "GATE", "OCTAVE", "ACCENT"};
             int32_t nn = P.note[part - NDR][s] ? P.note[part - NDR][s] : ui.lastnote, gt = P.gate[part - NDR][s];
             t[0] = 0;
             if (k == 0) note_name(nn, t);
             else if (k == 1u) { float g_ = gate_steps((uint32_t)gt); itoa_((int32_t)g_, t); cat(t, &".00\0.25\0.50\0.75"[4 * ((int32_t)(g_ * 4.0f) & 3)]); }
             else if (k == 2u) itoa_(nn / 12 - 1, t);
             else cat(t, P.trig[10][s >> 3] >> (s & 7u) & 1 ? "ON" : "OFF");
-            txt_c(cx, 1, &FONT_XS, N[k], COL_CU);
-            knob(cx, 38, k == 1u ? (float)gt / 128.0f : k == 3u ? (float)(P.trig[10][s >> 3] >> (s & 7u) & 1) : (float)nn / 127.0f, -1.0f, 0, 0, COL_TEAL);
-            txt_c(cx, 59, &FONT_B, t, COL_HI);
+            txt_c(cx, 0, &FONT_XS, N[k], COL_PRINT);
+            knob(cx, 38, k == 1u ? (float)gt / 128.0f : k == 3u ? (float)(P.trig[10][s >> 3] >> (s & 7u) & 1) : (float)nn / 127.0f, -1.0f, 0, -1.0f);
+            txt_c(cx, 59, &FONT_B, t, COL_PRINT);
             continue;
         }
         if (!q) continue;
@@ -245,16 +186,17 @@ static void draw_params(void)
         prm_text(q, v, t);
         prm_range(q, &lo, &hi);
         mid = (kind == K_Q && (i == Q_PITCH || i == Q_PAN || i == Q_MDEP || i == Q_EGI || i == Q_TUNE || (i == Q_ED2 && lo == 1))) || (kind == K_FX && lo == 1) || q == GG(TRANS);
-        txt_c(cx, 1, &FONT_XS, prm_name(q), hot ? COL_HI : COL_TX);
+        nm = prm_name(q);
+        if (inv) { int32_t w = text_w(&FONT_XS, nm) + 6; if (w > 58) w = 58; cv_rect(cx - w / 2, 2, w, 13, COL_PRINT); txt_c(cx, 0, &FONT_XS, nm, COL_BLUE_LO); }
+        else txt_c(cx, 0, &FONT_XS, nm, COL_PRINT);
         if (hi - lo == 1 || (hi - lo <= 3 && kind != K_FX)) {     /* a switch: its places as lamps */
             int32_t j, m = hi - lo + 1;
-            for (j = 0; j < m; j++) cv_rect(cx - m * 5 + j * 10 + 1, 34, 8, 8, j == v - lo ? COL_CU : COL_LN);
+            for (j = 0; j < m; j++) { int32_t x = cx - m * 6 + j * 12 + 2; cv_rect(x, 33, 8, 8, COL_BLACK); cv_rect(x + 1, 34, 6, 6, j == v - lo ? COL_REC : COL_LAMP); if (j == v - lo) cv_rect(x + 2, 35, 2, 2, COL_LITH); }
         } else {
-            uint32_t live = kind == K_Q ? eng_live_q(part, i) : (uint32_t)v;
-            float now_ = eng_playing() && kind == K_Q ? (float)((int32_t)live - lo) : (float)(v - lo);
-            knob(cx, 38, fm_clampf(now_ / (float)(hi - lo), 0.0f, 1.0f), kind == K_G && i >= G_TUBE ? -1.0f : (float)(prm_get(&orig, q) - lo) / (float)(hi - lo), mid, hot, part >= NDR && kind == K_Q ? COL_TEAL : COL_CU);
+            float live = eng_playing() && kind == K_Q && part < NPT && eng_live_q(part, i) != (uint32_t)v ? (float)((int32_t)eng_live_q(part, i) - lo) / (float)(hi - lo) : -1.0f;
+            knob(cx, 38, fm_clampf((float)(v - lo) / (float)(hi - lo), 0.0f, 1.0f), kind == K_G && i >= G_TUBE ? -1.0f : (float)(prm_get(&orig, q) - lo) / (float)(hi - lo), mid, live);
         }
-        txt_c(cx, 59, text_w(&FONT_B, t) > 58 ? &FONT_XS : &FONT_B, t, COL_HI);
+        txt_c(cx, 59, text_w(&FONT_B, t) > 58 ? &FONT_XS : &FONT_B, t, COL_PRINT);
     }
     cv_blit(0, 100);
 }
@@ -264,29 +206,32 @@ static void draw_steps(void)
     int32_t x, st = eng_step(), base;
     int run = eng_playing();
     eng_level(&lv);
-    cv_begin(240, 62, COL_PAN);
-    /* the fourteen parts and two accents: which is in hand, which sound */
-    for (i = 0; i < 16u; i++) {
+    cv_begin(240, 62, COL_BG);
+    metal(62, 178);
+    cv_rect(0, 0, 240, 1, COL_PRINT);
+    for (i = 0; i < 16u; i++) {          /* the fourteen parts and two accents */
         int on = i < NPT ? (int)(lv >> i & 1u) : run && (P.trig[9u + i - NPT][st >> 3] >> (st & 7) & 1), mu = i < NPT && (eng_mute >> i & 1u);
-        uint16_t c = i >= NDR && i < NPT ? COL_TEAL : COL_CU;
-        x = 1 + (int32_t)i * 15;
-        cv_rect(x, 3, 13, 15, i == part ? c : COL_FACE);
-        txt_c(x + 7, 2, &FONT_XS, PART_SH[i], i == part ? COL_BG : mu ? COL_REC : on ? c : COL_TX);
-        if (on) cv_rect(x, 19, 13, 2, c);
+        x = 2 + (int32_t)i * 15;
+        key_(x, 5, 12, 15, i == part ? 2u : on && !mu ? 1u : 0u);
+        txt_c(x + 6, 4, &FONT_XS, i >= NDR && i < NPT ? PART_SH[i] + 1 : i == P_DACC ? "A" : i == P_SACC ? "A" : i >= D6A ? (i == D6A ? "6" : i == D6B ? "6" : "7") : PART_SH[i], mu ? COL_KEYD : COL_INK);
+        if (i == D6B || i == D7B) cv_rect(x + 3, 18, 7, 1, COL_INK);                 /* the B of a pair is underlined */
     }
     if (run && ui.steps == 0) base = st / P.last * P.last; else base = steps_pos();
     for (i = 0; i < 16u; i++) {
         uint32_t s = (uint32_t)base + i;
         int on, here = run && st == (int32_t)s;
-        x = 4 + (int32_t)i * 14 + (int32_t)(i >> 2) * 3;
-        if (P.beat >= BT_8T) x = 4 + (int32_t)i * 17 + (int32_t)(i / 3u) * 7;
-        if (i >= P.last) { if (P.beat < BT_8T) cv_rect(x, 40, 12, 1, COL_LN); continue; }
+        x = 3 + (int32_t)i * 14 + (int32_t)(i >> 2) * 4;
+        if (P.beat >= BT_8T) x = 3 + (int32_t)i * 17 + (int32_t)(i / 3u) * 7;
+        if (i >= P.last) { if (P.beat < BT_8T) { cv_rect(x, 27, 12, 24, COL_BLUE_LO); cv_rect(x, 51, 12, 1, COL_BLUE_HI); } continue; }
         on = step_on(s);
-        cv_rect(x, 26, 12, 24, here ? COL_HI : on ? (part >= NDR && part < NPT ? COL_TEAL : COL_CU) : COL_FACE);
-        if (here && on) cv_rect(x + 2, 28, 8, 20, COL_HOT);
-        if (ui.kstep == s + 1u) cv_rect(x, 52, 12, 2, COL_HI);
-        else if (P.trig[part < NDR || part == P_DACC ? 9 : 10][s >> 3] >> (s & 7u) & 1) cv_rect(x + 4, 52, 4, 2, COL_CREAM);
+        key_(x, 27, 12, 24, on != here ? 2u : here ? 1u : 0u);
+        if (ui.kstep == s + 1u) cv_rect(x, 53, 12, 1, COL_PRINT);
+        else if (P.trig[part < NDR || part == P_DACC ? 9 : 10][s >> 3] >> (s & 7u) & 1) cv_rect(x + 4, 53, 4, 1, COL_PRINT);
     }
-    for (i = 0; i < P.len; i++) cv_rect(4 + (int32_t)i * 29, 57, 26, 3, i == (uint32_t)(base / P.last) ? COL_CU : run && i == (uint32_t)(st / P.last) ? COL_TX : COL_FACE);
+    for (i = 0; i < 8u; i++) {           /* the bars: red the one on the keys, green the one playing */
+        x = 60 + (int32_t)i * 16;
+        cv_rect(x, 56, 6, 5, COL_BLACK);
+        if (i < P.len) cv_rect(x + 1, 57, 4, 3, run && i == (uint32_t)(st / P.last) ? RGB(90, 236, 84) : i == (uint32_t)(base / P.last) ? COL_REC : COL_LAMP);
+    }
     cv_blit(0, 178);
 }

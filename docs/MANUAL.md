@@ -26,14 +26,19 @@ listens (AUTO), clock out, velocity, and how the ribbon and slider share the arp
 
 ## On the phone
 
-Plug the FM-1 in by USB; the app finds it. Everything on the front is there: turn a knob by dragging up or down, tap it twice for
-the saved value. A copper or teal number beside a knob is the FM-1's knob that turns the same thing.
+Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of its kind is.
 
-- Part keys play and choose a part. MUTE or SOLO first, and they mute or solo.
-- Step keys set steps. On a synth part drag one up or down for its note; hold one for the accent. KEYBOARD makes them play.
-- RIBBON and ARP: the arpeggiator. Hold keys in KEYBOARD to give it a chord.
-- NOTES: a synth's notes over the whole pattern (tap to add or take out, drag sideways for the gate), or all drums at once.
-- MOTION: choose what moves and draw it. PLAY steps through off, smooth and trig hold.
-- SONG: patterns in a row, each with a transpose.
-- SOUND: hear the FM-1 through the phone, or record it to a WAV file in Music/TRIODE.
-- PATTERNS: 32 factory patterns, 64 places on the FM-1, and as many as you like on the phone.
+- **Display and dial.** The printed menu says what the dial can turn. The mode keys choose a column (again for the next line), the
+  arrows a line, or touch the line itself. The dial turns round and round, or up and down from its middle; a tap is one step.
+- **Knobs** turn by dragging up or down. The display shows the value, and ORIGINAL VALUE when it is as written. Two quick taps
+  bring that value back. A small red light runs round a knob that motion is moving.
+- **Part keys** play and choose a part. Hold MUTE or SOLO and press parts, or tap MUTE first and it stays on. Hold SOLO and turn the
+  dial to transpose.
+- **Step keys** switch steps on and off. For accents choose an ACCENT key first. On a synth part drag a step up or down for its
+  note. KEYBOARD makes them play, PATTERN SET makes them choose patterns, STEP EDIT makes them choose a step for the dial.
+- **SHIFT**, then a step key: what is printed under it. WRITE carries it out, STOP lets it go. SHIFT and WRITE rename; hold the
+  reset key after SHIFT while it plays and the part is erased as it passes.
+- **WRITE** asks where; the dial chooses, WRITE again saves. COMPARE brings back what was written.
+- **RIBBON and slider**: the arpeggiator. Hold keys in KEYBOARD to give it a chord.
+- **Tap the display** (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound.
+- GLOBAL, BODY: the metal in blue, aluminium, black or red.

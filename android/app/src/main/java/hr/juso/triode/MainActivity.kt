@@ -31,6 +31,7 @@ class MainActivity : Activity(), Host {
     override fun onStart() { super.onStart(); usb.front(true) }
     override fun onStop() { if (!panel.monitoring && !panel.recording) usb.front(false); super.onStop() }
     override fun buzz() { panel.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+    override fun finish(set: Int): Int { val s = getSharedPreferences("panel", MODE_PRIVATE); if (set >= 0) s.edit().putInt("body", set).apply(); return s.getInt("body", 0) }
     // patterns kept on the phone, a file each
     private val lib get() = File(filesDir, "patterns").also { it.mkdirs() }
     override fun kept() = lib.list()?.map { it.removeSuffix(".trd") }?.sorted() ?: emptyList()

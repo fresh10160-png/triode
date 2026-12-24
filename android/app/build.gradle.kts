@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "hr.juso.triode"
     compileSdk = 35
-    defaultConfig { applicationId = "hr.juso.triode"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
+    defaultConfig { applicationId = "hr.juso.triode"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "0.2.0" }
     val key = file(System.getenv("TRIODE_KEY") ?: "../key.jks")      // your own key, not in the source
     signingConfigs { if (key.exists()) create("rel") { storeFile = key; storePassword = System.getenv("TRIODE_PASS"); keyAlias = "triode"; keyPassword = System.getenv("TRIODE_PASS") } }
     buildTypes { release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); signingConfig = signingConfigs.findByName("rel") ?: signingConfigs.getByName("debug") } }
