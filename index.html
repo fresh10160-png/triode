@@ -1,0 +1,170 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRIODE: a tube groovebox from an FM-1 and a phone</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one tube groovebox over a USB cable. Free and open source.">
+<meta name="theme-color" content="#3f629a">
+<meta property="og:title" content="TRIODE">
+<meta property="og:description" content="An FM-1 and an Android phone as one tube groovebox.">
+<meta property="og:image" content="https://fresh10160-png.github.io/triode/img/triode.jpg">
+<style>
+/* TRIODE's pages: the instrument's own front. Blue metal, white print, a display, pale rubber keys lit red. SPDX-License-Identifier: MPL-2.0 */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/Barlow-400.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/Barlow-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(fonts/BarlowSemiCondensed-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(fonts/BarlowSemiCondensed-700.woff2) format("woff2"); }
+:root { --blue: #2c4a7e; --hi: #3f629a; --lo: #1c325c; --print: #eef2f8; --soft: #c9d6ea; --glass: #c6d1aa; --ink: #1a2214; --key: #d6d8d3; --keyd: #a9aca8; --lit: #ff4a28; --black: #0b0b0c; --amber: #ffb45a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: #0a0c10; }
+body { margin: 0; color: var(--print); font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"), linear-gradient(var(--hi), var(--blue) 46rem, #223d6c); }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3, .key, .tag, button { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0 0 1em; max-width: 60ch; }
+a { color: inherit; text-decoration-color: var(--lit); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.small { font-size: 15px; color: var(--soft); }
+/* a section: a printed line over it, its name in the white label the panel uses */
+.sec { border-top: 2px solid var(--print); padding: 0 0 26px; margin: 0; }
+.tag { display: inline-block; background: var(--print); color: #203a68; font-weight: 700; font-size: 20px; padding: 3px 14px 4px; margin: 0 0 18px; }
+.num { color: #b32a10; margin-right: 6px; }
+/* the display */
+.lcd { background: #050506; border-radius: 8px; padding: 8px; box-shadow: 0 1px 0 #6f8fc2, 0 -1px 0 #14244a; }
+.lcd canvas { display: block; width: 100%; background: var(--glass); border-radius: 3px; box-shadow: inset 0 3px 5px rgba(40, 50, 24, .5); }
+/* the window with the tubes: the same picture cold and lit, one over the other */
+.tubes { position: relative; background: #050506; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 2px #050506, 0 1px 0 #6f8fc2, 0 -1px 0 #14244a; }
+.tubes img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.tubes .hot { opacity: var(--heat, 1); transition: opacity .5s; }
+/* rubber keys */
+.key, button { font-weight: 700; font-size: 19px; line-height: 1.2; display: inline-block; min-height: 54px; padding: 15px 22px 14px; border: 0; border-radius: 6px; cursor: pointer; text-align: center; text-decoration: none; color: #1a1c1e;
+  background: linear-gradient(#e6e7e3, var(--key) 45%, #bfc2bd); box-shadow: 0 0 0 3px var(--black), inset 0 1px 0 #fff, inset 0 -3px 0 var(--keyd), 0 5px 6px 1px rgba(0, 0, 0, .35); }
+.key:hover, button:hover:not(:disabled) { background: linear-gradient(#f3f4f1, #e2e4df 45%, #cccfca); }
+.key.on, button.on { color: #2b0700; background: radial-gradient(ellipse at 50% 55%, #ffb092, #ff6d48 45%, var(--lit) 85%); box-shadow: 0 0 0 3px var(--black), inset 0 1px 0 #ffd2c2, inset 0 -3px 0 #c93215, 0 0 26px rgba(255, 82, 40, .55); }
+.key:active, button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 0 0 3px var(--black), inset 0 2px 3px rgba(0, 0, 0, .3); }
+button:disabled { opacity: .55; cursor: default; }
+/* sixteen steps, in fours */
+.row16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; } .row16 > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.row16 i { display: block; height: 34px; border-radius: 4px; background: linear-gradient(#e6e7e3, var(--key) 45%, #bfc2bd); box-shadow: 0 0 0 2px var(--black), inset 0 -2px 0 var(--keyd); }
+.row16 i.half { background: #ee9d86; } .row16 i.lit { background: radial-gradient(ellipse at 50% 55%, #ffc0a6, #ff6d48 45%, var(--lit) 85%); box-shadow: 0 0 0 2px var(--black), inset 0 -2px 0 #c93215, 0 0 14px rgba(255, 82, 40, .5); }
+/* the series' sign: a box, one half of it filled */
+.half { font-family: BarlowSC, Arial, sans-serif; font-weight: 700; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+.half svg { width: 25px; height: 25px; flex: none; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+header .wrap { padding-top: 14px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
+.front { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+.front .tubes { min-height: 150px; }
+h1 { font-size: clamp(33px, 7.4vw, 58px); font-weight: 700; margin: 26px 0 10px; max-width: 17ch; }
+.lede { font-size: 20px; max-width: 46ch; margin: 0 0 24px; }
+.keys { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 34px; }
+.hero { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #0b0b0c; margin: 0 0 34px; background: #000; }
+.film { display: block; width: 100%; max-width: 22rem; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #0b0b0c; margin: 0 0 14px; background: #000; }
+.steps { display: grid; gap: 26px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.steps h3, .two h3 { font-size: 22px; margin: 0 0 6px; }
+.demo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 11px; margin: 18px 0 14px; }
+.demo button { padding: 0; min-height: 62px; font-size: 21px; }
+.shots { display: grid; grid-template-columns: minmax(0, 2.22fr) minmax(0, 1fr); gap: 16px; align-items: start; margin: 0 0 20px; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 3px #0b0b0c; }
+.shots .px { image-rendering: pixelated; }
+.two { display: grid; gap: 8px 34px; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.two p { margin-bottom: 1.1em; }
+dl { margin: 0; display: grid; gap: 12px 24px; grid-template-columns: max-content 1fr; }
+dt { font-weight: 600; } dd { margin: 0; max-width: 60ch; }
+.boxes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.boxes a { display: block; text-decoration: none; background: #14264a; border-radius: 8px; padding: 16px 18px; box-shadow: 0 0 0 2px var(--print); }
+.boxes b { font: 700 27px/1.1 BarlowSC, Arial, sans-serif; display: block; }
+.big { font-size: 32px; margin: 0 0 12px; } .big svg { width: 38px; height: 38px; }
+footer { border-top: 2px solid var(--print); padding: 18px 0 40px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weight: 600; } nav a { padding: 6px 0; }
+@media (max-width: 36rem) { .front { grid-template-columns: 1fr; } .front .tubes { min-height: 0; aspect-ratio: 2.6; } .shots { grid-template-columns: 1fr; } .shots .px { width: 62%; } .demo { gap: 10px; } dl { display: block; } dd { margin: 0 0 14px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><a class="half" href="#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="https://github.com/fresh10160-png/triode">Source</a></div>
+  <div class="front">
+    <div class="lcd"><canvas id="lcd" role="img" aria-label="TRIODE 0.4.2"></canvas></div>
+    <div class="tubes" id="tubes"><img src="img/tubes-cold.webp" alt="Two tubes behind a slot, glowing" width="900" height="420"><img class="hot" src="img/tubes-hot.webp" alt="" width="900" height="420"></div>
+  </div>
+  <h1>A tube groovebox in two halves</h1>
+  <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
+  <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+  <img class="hero" src="img/triode.jpg" width="1600" height="1091" alt="TRIODE: FM-1 plus phone. The front panel on a phone, with the FM-1's screen lying over its corner">
+</div></header>
+<main class="wrap">
+  <section class="sec"><h2 class="tag">Listen</h2>
+    <div class="lcd"><canvas id="now" role="status" aria-label="No pattern playing"></canvas></div>
+    <div class="demo" id="demo"></div>
+    <audio id="audio" preload="none" src="app/demo.mp3"></audio>
+    <p class="small">Twelve of the 32 factory patterns, rendered by the firmware's own code. A key plays one, the same key stops it.</p>
+  </section>
+  <section class="sec"><h2 class="tag">Watch</h2>
+    <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/triode.mp4"></video>
+    <p class="small">Twenty-seven seconds. All of the music is TRIODE. Both screens were filmed from the same performance, in the simulator.</p>
+  </section>
+  <section class="sec"><h2 class="tag">Put it together</h2>
+    <div class="steps">
+      <div><h3><span class="num" style="color:var(--amber)">1</span> Firmware</h3><p>Put TRIODE on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div>
+      <div><h3><span class="num" style="color:var(--amber)">2</span> App</h3><p>Android 8 or newer. It can also install the firmware by itself, over the same cable.</p><a class="key" href="app/TRIODE-0.4.2.apk" download>Download the app</a></div>
+      <div><h3><span class="num" style="color:var(--amber)">3</span> Cable</h3><p>Join the two with USB-C and open the app. The panel comes alive with the pattern on the FM-1.</p><a class="key" href="manual/">Read the manual</a></div>
+    </div>
+  </section>
+  <section class="sec"><h2 class="tag">One instrument</h2>
+    <div class="shots"><img src="manual/img/phone-synth.png" width="1600" height="720" loading="lazy" alt="The front panel on the phone: display and dial, tubes, effects, oscillator and filter knobs, part keys and sixteen step keys"><img class="px" src="manual/img/fm1.png" width="240" height="240" loading="lazy" alt="The FM-1's screen: the same display, four knobs and the steps"></div>
+    <div class="two">
+      <div><h3>Touch one, the other follows</h3><p>Touch a section on the phone and its four controls are under the FM-1's knobs. Turn them there and the panel moves.</p></div>
+      <div><h3>Fourteen parts</h3><p>Nine for drums, five for synths with sixteen oscillator types, a filter with drive, an EG and a modulation each.</p></div>
+      <div><h3>Up to 128 steps</h3><p>Swing, rolls, accents and 24 motion sequences a pattern: turn a knob while it records and it keeps moving.</p></div>
+      <div><h3>Three effects, two tubes</h3><p>Sixteen effect types, chained if you like, into a modelled pair of triodes with a gain knob of their own.</p></div>
+      <div><h3>Sounds by the tap</h3><p>207 drum sounds and 96 whole synth sounds, each heard as you touch its name.</p></div>
+      <div><h3>Your old patterns</h3><p>Reads an EMX-1's MIDI dumps and card files that you have. Made to the documented format, not yet tried on a real dump.</p></div>
+    </div>
+  </section>
+  <section class="sec"><h2 class="tag">How close to an EMX-1</h2><dl>
+    <dt>Documented</dt><dd>The parts, parameters and their ranges, the sequencer, the effects and the way of working follow Korg's published manuals.</dd>
+    <dt>Measured</dt><dd>The tubes' curve, and the main oscillators' harmonics, on recordings of an EMX-1. The filter has the original's slope, 12 dB an octave.</dd>
+    <dt>Estimated</dt><dd>Cutoff in hertz, the drive's curve, EG and LFO times, and the inside of the effects. No EMX-1 was at hand.</dd>
+    <dt>Not Korg's</dt><dd>None of its samples, patterns or code are in it. The drums are <a href="https://github.com/fresh10160-png/triode/blob/main/app/tools/samples/shots/SOURCES.tsv">public domain recordings</a> and worked-out circuits, the patterns its own.</dd>
+    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Version 0.4.2 has not been confirmed on a real FM-1 yet.</dd>
+  </dl></section>
+  <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</h2>
+    <p>Old grooveboxes, rebuilt as two halves. The FM-1 is one half of the box: the sound, the keys, four knobs. The phone is the other: the whole front panel, as the original had it. Free, open, one box at a time.</p>
+    <div class="boxes">
+      <a href="https://fresh10160-png.github.io/apm5/"><b>APM-5</b><span class="small">After the Yamaha AN200 of 2001</span></a>
+      <a href="#lcd"><b>TRIODE</b><span class="small">After the Korg EMX-1 of 2003. You are here.</span></a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/triode">Source</a><a href="firmware/triode-0.4.2.fwsc">triode-0.4.2.fwsc</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Korg, EMX-1, Yamaha, AN200, M-VAVE and FM-1 are names of their owners. TRIODE is not affiliated with any of them.</p>
+</div></footer>
+<script>
+/* the panel's parts, drawn: the display's letters (5 x 8 points, as in the firmware), the steps, the tubes' heat. SPDX-License-Identifier: MPL-2.0 */
+const DOTS = "000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C002A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D331814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E414151737F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F4141410204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F385454541800087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C4464544C440008364100000077000000413608000201020402";
+function lcd(cv, lines, cols = 16) {
+  const U = 6, w = (cols * 6 + 1) * U, h = (lines.length * 9 + 2) * U, g = cv.getContext("2d"); cv.width = w; cv.height = h; cv.style.aspectRatio = w + "/" + h;
+  g.fillStyle = "#c6d1aa"; g.fillRect(0, 0, w, h);
+  lines.forEach((s, r) => { for (let i = 0; i < cols; i++) { const c = (s.charCodeAt(i) || 32) - 32;
+    for (let x = 0; x < 5; x++) { const b = parseInt(DOTS.substr((c * 5 + x) * 2, 2), 16) || 0; for (let y = 0; y < 8; y++) { g.fillStyle = b >> y & 1 ? "#1a2214" : "#bac69e"; g.fillRect((i * 6 + x + 1) * U, (r * 9 + y + 1.5) * U, U - 1, U - 1); } } } });
+}
+function steps(el) { el.innerHTML = Array(4).fill("<div>" + "<i></i>".repeat(4) + "</div>").join(""); const k = [...el.querySelectorAll("i")]; return (n, half = -1) => k.forEach((e, i) => { e.className = i < n ? "lit" : i === half ? "half" : ""; }); }
+
+const $ = i => document.getElementById(i), still = matchMedia("(prefers-reduced-motion: reduce)").matches, tb = $("tubes");
+/* the start, as on the FM-1: the name letter by letter while the tubes warm */
+tb.style.setProperty("--heat", still ? 1 : 0); let n = still ? 6 : 0; const say = () => lcd($("lcd"), ["TRIODE".slice(0, n), n < 6 ? "" : "VERSION 0.4.2"], 15); say();
+if (!still) { const t = setInterval(() => { n++; say(); tb.style.setProperty("--heat", n / 6); if (n >= 6) clearInterval(t); }, 190); }
+/* twelve patterns, twelve keys; the tubes follow what is heard */
+const D = [["A02 AcidTube", "ACID, 130"], ["A01 TubeHous", "HOUSE, 124"], ["A07 Warehous", "TECHNO, 136"], ["A05 DeepDub", "DUB TECHNO"], ["A15 Hoover92", "RAVE, 142"], ["A23 VoxBox", "FORMANTS"], ["A09 Jungle 1", "JUNGLE, 172"], ["A17 SynPop83", "SYNTH POP, 112"], ["A12 TranceUp", "TRANCE, 138"], ["A03 BoomBap1", "BOOM BAP, 90"], ["A26 PixelRun", "CHIP"], ["A04 Trap 808", "TRAP, 142"]], SEG = 7.8 + 6000 / 44100, a = $("audio"), keys = []; let cur = -1;
+const show = () => { lcd($("now"), cur < 0 ? ["PRESS A KEY", "TO HEAR IT"] : [D[cur][0], D[cur][1]], 21); $("now").setAttribute("aria-label", cur < 0 ? "No pattern playing" : "Playing " + D[cur][0]); keys.forEach((k, i) => { k.classList.toggle("on", i === cur); k.setAttribute("aria-pressed", i === cur); }); };
+D.forEach((d, i) => { const k = document.createElement("button"); k.type = "button"; k.textContent = i + 1; k.setAttribute("aria-label", "Play " + d[0]); k.onclick = () => { if (cur === i) { a.pause(); cur = -1; } else { cur = i; const go = () => { a.currentTime = i * SEG; a.play(); }; a.readyState ? go() : (a.addEventListener("loadedmetadata", go, { once: true }), a.load()); } show(); }; keys.push(k); $("demo").append(k); });
+a.addEventListener("timeupdate", () => { if (cur >= 0 && !a.seeking) { const i = Math.min(D.length - 1, Math.floor((a.currentTime + .02) / SEG)); if (i !== cur) { cur = i; show(); } } }); a.addEventListener("ended", () => { cur = -1; show(); }); show();
+</script>
+</body>
+</html>

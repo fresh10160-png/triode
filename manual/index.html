@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRIODE: TRIODE manual</title>
+<meta name="description" content="TRIODE manual for TRIODE, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #eef1f6; --sheet: #dde4ef; --rule: #aebcd4; --ink: #1c2c4c; --muted: #4a5a78;
+  --hot: #ff4a28; --hot-t: #ffd9cf; --cool: #2c4a7e; --cool-t: #cfdbef;
+  --hot-ink: #a32a0c;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+figure.shot { flex-basis: 100%; } figure.shot img { width: 100%; image-rendering: auto; border-radius: 8px; box-shadow: none; } figure.shot img[src$="fm1.png"] { width: 280px; image-rendering: pixelated; } figcaption { max-width: none; } td:first-child { font-weight: 700; padding-right: 1.2rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page">
+<main id="content" tabindex="-1">
+<a class="home" href="../">TRIODE</a>
+<h1>TRIODE manual</h1>
+<div class="figs"><figure class="shot"><img src="img/phone-synth.png" alt="The front panel, on the phone" loading="lazy"><figcaption>The front panel, on the phone</figcaption></figure></div>
+<h2 id="on-the-fm-1">On the FM-1</h2>
+<div class="figs"><figure class="shot"><img src="img/fm1.png" alt="The FM-1&#x27;s screen" loading="lazy"><figcaption>The FM-1's screen</figcaption></figure></div>
+<p>Switched on, the tubes take two seconds to warm. It plays from the first moment, and anything you touch ends the picture.</p>
+<p>The first line shows the pattern and tempo, the next the part in hand and its sound, then what the four knobs do, then the sixteen steps.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: On the FM-1 (Control, Does)"><table><thead><tr><th>Control</th><th>Does</th></tr></thead><tbody><tr><td>SELECT</td><td>the part: drums 1 to 7B, synths S1 to S5, the two accents</td></tr><tr><td>ALGO</td><td>TUBE GAIN; with SEL held, the tempo</td></tr><tr><td>PRESET</td><td>the pattern (it changes at the pattern's end while playing); with SEL, eight at a time</td></tr><tr><td>K1 to K4</td><td>what the screen says; with SEL, finely</td></tr><tr><td>GLO, fourth page</td><td>SPEAKER, VOICED (AUTO: the small loudspeaker spared what it cannot play, when no headphones are in; FLAT: never), VELOCITY, CLK OUT</td></tr><tr><td>HOME, EDIT, ENV, LFO, FX, GLO</td><td>the pages; press again for the next one</td></tr><tr><td>SEQ</td><td>the white keys become the sixteen steps, the first nine black keys choose the drums, the last two the synths and the accents</td></tr><tr><td>hold a step</td><td>K1 note, K2 gate, K3 octave, K4 accent (synth parts)</td></tr><tr><td>OCT- OCT+</td><td>the octave, or the bar while steps are on the keys</td></tr><tr><td>ARP</td><td>the white keys become the arpeggiator: which key is the pitch in the scale (for a drum, the speed), how hard it is pressed the gate</td></tr><tr><td>REC</td><td>notes and knobs go into the pattern; a knob is only kept where MOTION is on</td></tr><tr><td>SEL + REC</td><td>takes the part's motion out</td></tr><tr><td>SEL + white key</td><td>mutes that part</td></tr><tr><td>SAVE</td><td>first press: choose a place with PRESET and a name with K1 and K2; second press saves. SEL + SAVE brings back what was saved</td></tr></tbody></table></div>
+<p>With a drum in hand the first nine white keys are its pads. GLO, last page: whether the FM-1's own speaker rests while the phone listens (AUTO), clock out, velocity, and how the ribbon and slider share the arpeggiator.</p>
+<h2 id="on-the-phone">On the phone</h2>
+<p><strong>Touch, and the FM-1 follows.</strong> Whatever part of the front you touch, its four controls are under the FM-1's KNOB 1 to 4 at once. Red numbers on the phone show which is which, a red lamp the section. A part key brings that part's sound, cutoff, resonance and EG time (a drum: sound, pitch, EG time, level). A section button on the FM-1 goes back to its own pages.</p>
+<p><strong>Sounds.</strong> The small window over the last step keys names the sound in hand: its arrows step, its name opens them all by kind, each heard as you tap it.</p>
+<p><strong>The dial</strong> turns the control you touched last, one step at a time.</p>
+<p>Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of its kind is.</p>
+<ul><li><strong>Display and dial.</strong> The printed menu says what the dial can turn. The mode keys choose a column (again for the next line), the arrows a line, or touch the line itself. The dial turns round and round, or up and down from its middle; a tap is one step.</li><li><strong>Knobs</strong> turn by dragging up or down. The display shows the value, and ORIGINAL VALUE when it is as written. Two quick taps bring that value back. A small red light runs round a knob that motion is moving.</li><li><strong>Part keys</strong> play and choose a part. Hold MUTE or SOLO and press parts, or tap MUTE first and it stays on. Hold SOLO and turn the dial to transpose.</li><li><strong>Step keys</strong> switch steps on and off. For accents choose an ACCENT key first. On a synth part drag a step up or down for its note. KEYBOARD makes them play, PATTERN SET makes them choose patterns, STEP EDIT makes them choose a step for the dial.</li><li><strong>SHIFT</strong>, then a step key: what is printed under it. WRITE carries it out, STOP lets it go. SHIFT and WRITE rename; hold the reset key after SHIFT while it plays and the part is erased as it passes.</li><li><strong>WRITE</strong> asks where; the dial chooses, WRITE again saves. COMPARE brings back what was written.</li><li><strong>RIBBON and slider</strong>: the arpeggiator. Hold keys in KEYBOARD to give it a chord.</li><li><strong>Tap the display</strong> (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound.</li><li>GLOBAL, BODY: the metal in blue, aluminium, black or red.</li></ul>
+<h2 id="patterns-from-an-emx-1">Patterns from an EMX-1</h2>
+<p>PATTERNS, IN (or SHIFT and step key 13) reads a MIDI dump of an EMX-1 (.syx: one pattern or a bank) and its card file (.emx). One pattern goes straight onto the panel; a bank lands under PHONE, with EMX-1 places for names: tap one to hear it, WRITE keeps it on the FM-1. Everything in the pattern is taken over but outputs, mutes and songs; the sounds are TRIODE's own, so turn a level or two.</p>
+<h2 id="putting-the-firmware-on-the-fm-1-from-the-phone">Putting the firmware on the FM-1 from the phone</h2>
+<p>The app carries the firmware. No computer and no browser is needed.</p>
+<ol><li>Plug the FM-1 into the phone and switch it on. Close other music apps.</li><li>Tap the display, or SHIFT and step key 16. Press INSTALL.</li><li>Leave the cable in until it says DONE. The FM-1 shows UPDATING or stays dark, then starts by itself.</li></ol>
+<p>If the cable comes out while it is written, the FM-1 waits in its update mode: plug it in, press INSTALL, and it goes on from there. ANOTHER FIRMWARE takes any FM-1 package (.fwsc) from the phone's files, M-VAVE's own too, which is the way back. Coming from a TRIODE before 0.4 the app first takes your own patterns off the FM-1, keeps them on the phone (PATTERNS, PHONE) and puts them back afterwards. What another firmware has saved can be lost.</p>
+</main>
+</div>
+</body>
+</html>
