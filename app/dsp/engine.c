@@ -18,7 +18,7 @@ int (*eng_cpu2_wait)(void);
 enum { EV_NONE, EV_ON, EV_LEGATO, EV_OFF, EV_KILL };
 typedef struct { uint8_t kind, note, roll; float vel; } ev_t;
 typedef struct {
-    float vel, eg, feg, ph, sh, m, gl, gr, gate, pitch, target, hold;
+    float vel, eg, feg, ph, sh, m, gl, gr, gate, pitch, target, hold, drift, as;
     uint32_t rnd;
     uint8_t on, first, wave, idx, held; /* held: the note is down */
 } part_t;
@@ -212,8 +212,8 @@ static void part_run(uint32_t p, bus_t *o)
     float lev = (float)q[Q_LEVEL] * (1.0f / 127.0f), dep = ((float)q[Q_MDEP] - 64.0f) * (1.0f / 63.0f), egk, mi;
     int synth = p >= NDR;
     sv_t *v = synth ? &sv[p - NDR] : 0;
-    egk = q[Q_EGT] >= 127u ? 1.0f : fm_exp2f(-9.97f * (float)CT / (SR * 0.006f * fm_exp2f((float)q[Q_EGT] * (10.6f / 127.0f))));     /* 60 dB in 6 ms .. 9 s */
-    lev = lev * lev * (synth ? 0.44f : 0.62f);
+    egk = q[Q_EGT] >= 127u ? 1.0f : fm_exp2f(-9.97f * (float)CT / (SR * 0.014f * fm_exp2f((float)q[Q_EGT] * (9.8f / 127.0f))));     /* 60 dB in 14 ms .. 12 s */
+    lev = lev * lev * (synth ? 0.90f : 0.80f);
     if (q[Q_MSYNC]) mi = (float)CT / (eng_sync_beats(q[Q_MSPD]) * 60.0f / g.bpm * SR);
     else mi = (float)CT / SR * 0.04f * fm_exp2f((float)q[Q_MSPD] * (11.0f / 127.0f));
     for (c = 0; c < NCT; c++) {
@@ -231,7 +231,7 @@ static void part_run(uint32_t p, bus_t *o)
                 t->target = (float)e->note;
                 if (!leg || !t->on) t->pitch = t->target;
                 sv_start(v, q[Q_OSC], q[Q_WAVE], t->target, e->vel, leg && t->on);
-                t->gate = leg ? t->gate : 0.0f;
+                if (!leg && t->as < 0.02f) t->gate = 0.0f;
             } else {
                 dvoice_t *old = &dv[p][t->idx];
                 if (old->on) {           /* the last one's tail fades in one tick */
@@ -282,14 +282,17 @@ static void part_run(uint32_t p, bus_t *o)
                 k = 1.0f - fm_exp2f(-6.0f * (float)CT / (g.step_len * 0.02f * fm_exp2f((float)q[Q_GLIDE] * (8.6f / 127.0f))));
                 t->pitch += (t->target - t->pitch) * k;
             } else t->pitch = t->target;
-            semis = t->pitch + g.bend + ((float)q[Q_TUNE] - 64.0f) * (0.5f / 63.0f) + md[MD_PITCH] * fm_fabsf(dep) * 36.0f;
+            t->drift += ((float)(int32_t)(t->rnd = t->rnd * 1664525u + 1013904223u) * (0.0022f / 2147483648.0f)) - t->drift * 0.002f;      /* never quite still */
+            semis = t->pitch + g.bend + t->drift + ((float)q[Q_TUNE] - 64.0f) * (0.5f / 63.0f) + md[MD_PITCH] * fm_fabsf(dep) * 36.0f;
             sv_run(v, x, q[Q_OSC], q[Q_WAVE], semis, fm_clampf((float)q[Q_ED1] + md[MD_ED1] * 127.0f, 0.0f, 127.0f), fm_clampf((float)q[Q_ED2] + md[MD_ED2] * 127.0f, 0.0f, 127.0f),
                    (float)q[Q_CUT] + ((float)q[Q_EGI] - 64.0f) * (127.0f / 63.0f) * t->feg + md[MD_CUT] * 127.0f, (float)q[Q_RES], (float)q[Q_DRV], q[Q_FTYPE], eng_pat.lpf12);
-            /* gate: 1 ms up, 4 ms down */
-            t->gate = gt > 0.5f ? fm_minf(1.0f, t->gate + (float)CT / (SR * 0.0008f)) : fm_maxf(0.0f, t->gate - (float)CT / (SR * 0.004f));
+            /* gate: 2 ms up, 4 ms down; a note struck into the last one climbs, it does not jump */
+            t->gate = gt > 0.5f ? fm_minf(1.0f, t->gate + (float)CT / (SR * 0.0016f)) : fm_maxf(0.0f, t->gate - (float)CT / (SR * 0.004f));
             t->feg *= egk;
             if (q[Q_AMPEG] == AE_EG) t->eg *= egk; else t->eg = 1.0f;
             amp *= t->gate * t->eg;
+            if (amp > t->as + 0.42f) amp = t->as + 0.42f;
+            t->as = amp;
             v->amp = amp;
             if ((t->gate <= 0.0f && gt < 0.5f) || t->eg < 0.0005f) { t->on = 0; v->on = 0; v->s1 = v->s2 = v->s3 = v->s4 = 0.0f; amp = 0.0f; }
         } else {

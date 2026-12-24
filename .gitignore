@@ -6,3 +6,4 @@ android/local.properties
 *.jks
 __pycache__/
 app/web/words/
+app/tools/samples/raw

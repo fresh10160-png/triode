@@ -10,6 +10,7 @@ cpu2 = true
 cpu2_fallback = true
 midi_stamp = true
 font_trim = true
+headphones = true
 usb_serial = true
 usb_audio_in_channels = 2
 tagline = "a tube groovebox on the FM-1 and an Android phone"

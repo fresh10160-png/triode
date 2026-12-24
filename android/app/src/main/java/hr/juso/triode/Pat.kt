@@ -29,6 +29,10 @@ object Pattern {
         for (s in 0 until STEPS) p[O.MOT + i * 128 + s] = v.toByte(); p[O.MOTQ + i] = q.toByte(); p[O.MOTP + i] = part.toByte()
         if (part >= 16) p[O.FX + 4 * (part - 16) + 3] = 1 else if (p[q(part, Q.MOT)].toInt() == 0) p[q(part, Q.MOT)] = 1
         return i }
+    /** a whole sound into a synth part, as loud beside the others as the last one was (the firmware's sound_set) */
+    fun sound(p: ByteArray, part: Int, n: Int) { if (!synth(part) || n !in 1..Names.SOUND.size) return; val m = Names.SOUNDQ.size; val was = u(p, q(part, Q.SND)); val v = { k: Int, i: Int -> Names.SOUNDV[(k - 1) * m + i] }
+        for (i in 0 until m - 1) p[q(part, Names.SOUNDQ[i])] = v(n, i).toByte()
+        val l = if (was in 1..Names.SOUND.size) u(p, q(part, Q.LEVEL)) * v(n, m - 1) / max(1, v(was, m - 1)) else v(n, m - 1) * 3 / 4; p[q(part, Q.LEVEL)] = l.coerceIn(12, 127).toByte(); p[q(part, Q.SND)] = n.toByte() }
     fun clearPart(p: ByteArray, part: Int) { for (s in 0 until STEPS) set(p, part, s, false) }
     fun move(p: ByteArray, part: Int, by: Int) { val n = steps(p); val on = BooleanArray(n) { on(p, part, it) }; val nt = IntArray(n) { if (synth(part)) note(p, part, it) else 0 }; val g = IntArray(n) { if (synth(part)) gate(p, part, it) else 0 }
         for (s in 0 until n) { val f = (s - by + n) % n; set(p, part, s, on[f], nt[f]); if (synth(part)) p[O.GATE + (part - NDR) * 128 + s] = g[f].toByte() } }
@@ -59,7 +63,8 @@ object Params {
     /** what a part's knob is now: an oscillator's edits are named and read by its type */
     fun q(p: ByteArray, part: Int, q: Int): Prm { val at = Pattern.q(part, q); val osc = Pattern.u(p, Pattern.q(part, Q.OSC)) and 15
         return when (q) {
-            Q.WAVE -> if (part < 9) Prm(at, "WAVE", 0, 206, opts = Names.DRUM) else waves(osc).let { Prm(at, "WAVE", 0, it.size - 1, opts = it) }
+            Q.SND -> Prm(at, "SOUND", 1, Names.SOUND.size, opts = Names.SOUND)
+            Q.WAVE -> if (part < 9) Prm(at, "SOUND", 0, 206, opts = Names.DRUM) else waves(osc).let { Prm(at, "WAVE", 0, it.size - 1, opts = it) }
             Q.PITCH -> Prm(at, "PITCH", 1, 127, 64); Q.EGT -> Prm(at, "EG TIME", 0, 127); Q.PAN -> Prm(at, "PAN", 1, 127, 64) { if (it == 64) "CENTRE" else if (it < 64) "L${64 - it}" else "R${it - 64}" }
             Q.LEVEL -> Prm(at, "LEVEL", 0, 127); Q.AMPEG -> Prm(at, "AMP EG", 0, 1, opts = arrayOf("GATE", "DECAY")); Q.ROLL -> Prm(at, "ROLL", 0, 1, opts = ON); Q.SEND -> Prm(at, "FX SEND", 0, 1, opts = ON); Q.FX -> Prm(at, "FX SELECT", 0, 2, opts = arrayOf("FX 1", "FX 2", "FX 3"))
             Q.MSPD -> if (Pattern.u(p, Pattern.q(part, Q.MSYNC)) != 0) Prm(at, "SPEED", 0, 127) { Names.SYNC[min(17, it * 18 / 128)] } else Prm(at, "SPEED", 0, 127)

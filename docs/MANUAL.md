@@ -11,6 +11,7 @@ sixteen steps.
 | ALGO | TUBE GAIN; with SEL held, the tempo |
 | PRESET | the pattern (it changes at the pattern's end while playing); with SEL, eight at a time |
 | K1 to K4 | what the screen says; with SEL, finely |
+| GLO, fourth page | SPEAKER, VOICED (AUTO: the small loudspeaker spared what it cannot play, when no headphones are in; FLAT: never), VELOCITY, CLK OUT |
 | HOME, EDIT, ENV, LFO, FX, GLO | the pages; press again for the next one |
 | SEQ | the white keys become the sixteen steps, the first nine black keys choose the drums, the last two the synths and the accents |
 | hold a step | K1 note, K2 gate, K3 octave, K4 accent (synth parts) |
@@ -25,6 +26,16 @@ With a drum in hand the first nine white keys are its pads. GLO, last page: whet
 listens (AUTO), clock out, velocity, and how the ribbon and slider share the arpeggiator.
 
 ## On the phone
+
+**Touch, and the FM-1 follows.** Whatever part of the front you touch, its four controls are under the FM-1's KNOB 1 to 4 at once. Red
+numbers on the phone show which is which, a red lamp the section. A part key brings that part's sound, cutoff, resonance and EG time
+(a drum: sound, pitch, EG time, level). A section button on the FM-1 goes back to its own pages.
+
+**Sounds.** The small window over the last step keys names the sound in hand: its arrows step, its name opens them all by kind, each
+heard as you tap it.
+
+**The dial** turns the control you touched last, one step at a time.
+
 
 Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of its kind is.
 

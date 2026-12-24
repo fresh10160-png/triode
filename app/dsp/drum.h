@@ -1,122 +1,101 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* A drum: no sample but a small synthesizer of 40 numbers: a tone whose pitch falls, three partials, two noises through a
- * filter each, a cluster of six squares for metal, a burst for claps. Numbers 0..127, all of them logarithmic. */
+/* A drum: one or two one-shots (dsp/smp.c, four bits a sample), each with its speed and its fall, through a low-pass and
+ * a push. The one-shots are CC0 recordings and circuits worked out on a computer: tools/samples/. */
 #pragma once
 #include <stdint.h>
-enum { D_F0, D_PA, D_PT, D_TL, D_TD, D_TS, D_TA, D_R2, D_L2, D_D2, D_R3, D_L3, D_D3, D_R4, D_L4, D_D4,
-       D_NF, D_NQ, D_NL, D_NA, D_ND, D_NM, D_XF, D_XQ, D_XL, D_XA, D_XD, D_XM, D_MF, D_ML, D_MD, D_MH, D_BN, D_BT, D_NE, D_XE, ND };
-typedef struct { uint8_t p[ND]; } drum_t;
+typedef struct { uint32_t at; uint16_t n, rate; uint8_t ix; } smp_t;     /* where, samples, their rate, the first step */
+extern const smp_t SMP[];
+extern const uint8_t SMP_DATA[];
+typedef struct { uint8_t s1; int8_t p1; uint8_t d1, s2; int8_t p2; uint8_t d2, l2, lp, drv, lev; } drum_t;     /* pitch: quarter tones; falls and low-pass: 127 none; s2 255: none */
+typedef struct { const uint8_t *d; uint32_t i, n; int32_t pred, ix; float h[4], f, inc, a, da; } splay_t;
 typedef struct {
-    float x[4], y[4], a[4], da[4], w[4];        /* four turning pairs, their levels and falls */
-    float pm, pe, dpe, pa, w0, shape, ta, dta;
-    float s1, s2, n_a, n_d, n_l, n_up, nf, nk, m0, m1, m2, ne;
-    float t1, t2, x_a, x_d, x_l, x_up, xf, xk, k0, k1, k2, xe;
-    float mp[6], mi[6], ma, md, h1, h2, mh;
-    uint32_t rnd, t, bt; int32_t bn;
-    uint8_t on, rev;
+    splay_t s[2];
+    float pm, lp, z1, z2, dr, lev;
+    uint8_t on;
 } dvoice_t;
-#ifndef DR_EXP2                          /* the fitting tool on a computer brings its own */
+#ifndef DR_EXP2
 #include "fastmath.h"
 #define DR_EXP2(x) fm_exp2f(x)
-#define DR_SIN(x) fm_sinf(x)
-#define DR_COS(x) fm_cosf(x)
-#define DR_TAN(x) fm_tanf(x)
-#define fabsf fm_fabsf
 #endif
-static inline float dr_log(int v, float lo, float octs) { return lo * DR_EXP2((float)v * (1.0f / 127.0f) * octs); }
-static inline float dr_lev(int v) { return v ? DR_EXP2((float)(v - 127) * (10.0f / 127.0f)) : 0.0f; }       /* 60 dB */
-static inline float dr_fall(int v, float r) { return DR_EXP2(-9.97f / (dr_log(v, 0.004f, 11.0f) * 44100.0f) * r); }    /* 60 dB in 4 ms .. 8 s */
-static void dr_filter(int f, int q, int m, float r, float *g, float *k, float *lp, float *bp, float *hp)
+static const int16_t IMA_S[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
+    143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878,
+    2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818,
+    18500, 20350, 22385, 24623, 27086, 29794, 32767};
+static const int8_t IMA_I[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+static inline float ima_next(splay_t *s)
 {
-    float fc = dr_log(f, 60.0f, 8.1f) * r, w;
-    if (fc > 17000.0f) fc = 17000.0f;
-    w = DR_TAN(3.14159265f * fc / 44100.0f);
-    *g = w;
-    *k = 2.0f * DR_EXP2(-(float)q * (5.0f / 127.0f));
-    *lp = m < 64 ? 1.0f - (float)m / 64.0f : 0.0f;
-    *hp = m > 64 ? (float)(m - 64) / 63.0f : 0.0f;
-    *bp = (1.0f - *lp - *hp) * *k;
+    uint32_t c;
+    int32_t st, d;
+    if (s->i >= s->n) return 0.0f;
+    c = s->d[s->i >> 1] >> ((s->i & 1u) << 2) & 15u;
+    s->i++;
+    st = IMA_S[s->ix];
+    d = st >> 3;
+    if (c & 1u) d += st >> 2;
+    if (c & 2u) d += st >> 1;
+    if (c & 4u) d += st;
+    s->pred += c & 8u ? -d : d;
+    if (s->pred > 32767) s->pred = 32767; else if (s->pred < -32768) s->pred = -32768;
+    s->ix += IMA_I[c & 7u];
+    if (s->ix < 0) s->ix = 0; else if (s->ix > 88) s->ix = 88;
+    return (float)s->pred * (1.0f / 32768.0f);
 }
-static void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed, as a sample played faster */
+static inline float dr_fall(int v, float r) { return v >= 127 ? 1.0f : DR_EXP2(-9.97f * r / (0.012f * DR_EXP2((float)v * (8.0f / 127.0f)) * 44100.0f)); }     /* 60 dB in 12 ms .. 3 s */
+static void splay_on(splay_t *s, uint32_t k, int p, int d, float lev, float r)
 {
-    const uint8_t *p = d->p;
-    static const float RT[6] = {1.0f, 1.342f, 1.2312f, 1.6532f, 1.9523f, 2.1523f};
-    int i;
-    v->w0 = dr_log(p[D_F0], 25.0f, 8.0f) * r * (6.2831853f / 44100.0f);
-    v->pa = (float)p[D_PA] * (6.0f / 127.0f);                   /* octaves */
-    v->pe = v->pm = 1.0f;
-    v->dpe = DR_EXP2(-1.4427f * r / (dr_log(p[D_PT], 0.0008f, 9.5f) * 44100.0f));
-    v->shape = (float)p[D_TS] * (1.0f / 127.0f);
-    for (i = 0; i < 4; i++) {
-        v->x[i] = 1.0f; v->y[i] = 0.0f;
-        v->a[i] = dr_lev(i ? p[D_L2 + (i - 1) * 3] : p[D_TL]);
-        v->da[i] = dr_fall(i ? p[D_D2 + (i - 1) * 3] : p[D_TD], r);
-        v->w[i] = i ? dr_log(p[D_R2 + (i - 1) * 3], 0.4f, 6.0f) : 1.0f;
-    }
-    v->ta = 0.0f; v->dta = r / (1.0f + (float)(p[D_TA] * p[D_TA]) * 0.08f * (p[D_TA] > 100 ? DR_EXP2((float)(p[D_TA] - 100) * 0.2f) : 1.0f));
-    v->rev = p[D_TA] > 100;                                      /* a sound played backwards: up to its end, then gone */
-    dr_filter(p[D_NF], p[D_NQ], p[D_NM], r, &v->nf, &v->nk, &v->m0, &v->m1, &v->m2);
-    dr_filter(p[D_XF], p[D_XQ], p[D_XM], r, &v->xf, &v->xk, &v->k0, &v->k1, &v->k2);
-    v->n_l = dr_lev(p[D_NL]) * 2.0f; v->x_l = dr_lev(p[D_XL]) * 2.0f;
-    v->n_a = v->x_a = 0.0f;
-    v->n_up = r / (1.0f + 44100.0f * (dr_log(p[D_NA], 0.0002f, 13.0f) - 0.0002f));
-    v->x_up = r / (1.0f + 44100.0f * (dr_log(p[D_XA], 0.0002f, 13.0f) - 0.0002f));
-    v->n_d = dr_fall(p[D_ND], r); v->x_d = dr_fall(p[D_XD], r);
-    v->ne = v->xe = 1.0f;
-    v->s1 = v->s2 = v->t1 = v->t2 = v->h1 = v->h2 = 0.0f;
-    v->ma = dr_lev(p[D_ML]); v->md = dr_fall(p[D_MD], r);
-    for (i = 0; i < 6; i++) { v->mp[i] = 0.13f * (float)i; v->mi[i] = dr_log(p[D_MF], 120.0f, 4.5f) * RT[i] * r / 44100.0f; if (v->mi[i] > 0.45f) v->mi[i] = 0.45f; }
-    { float fc = dr_log(p[D_MH], 1000.0f, 4.0f) * r; v->mh = DR_EXP2(-9.0647f * (fc > 16000.0f ? 16000.0f : fc) / 44100.0f); }
-    v->bn = p[D_BN] * 5 / 128; v->bt = (uint32_t)(dr_log(p[D_BT], 0.003f, 3.5f) * 44100.0f / r);
-    v->rnd = 0x1234567u; v->t = 0; v->on = 1;
+    const smp_t *m = &SMP[k];
+    float v = DR_EXP2((float)p * (1.0f / 24.0f)) * r;
+    int j;
+    s->d = SMP_DATA + m->at; s->i = 0; s->n = m->n; s->pred = 0; s->ix = m->ix;
+    s->h[0] = 0.0f;
+    for (j = 1; j < 4; j++) s->h[j] = ima_next(s);
+    s->f = 0.0f; s->inc = (float)m->rate * (1.0f / 44100.0f) * v; s->a = lev; s->da = dr_fall(d, v);
+}
+static void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed */
+{
+    splay_on(&v->s[0], d->s1, d->p1, d->d1, 1.0f, r);
+    if (d->s2 != 255u) splay_on(&v->s[1], d->s2, d->p2, d->d2, (float)(d->l2 * d->l2) * (1.0f / 8064.5f), r); else v->s[1].a = 0.0f;
+    v->lp = d->lp >= 127u ? 0.0f : DR_EXP2((float)d->lp * (7.0f / 127.0f)) * 130.0f * (6.2831853f / 44100.0f) * (r > 1.0f ? r : 1.0f);
+    if (v->lp > 0.9f) v->lp = 0.9f;
+    v->z1 = v->z2 = 0.0f; v->pm = 1.0f;
+    v->dr = d->drv ? 1.0f + (float)(d->drv * d->drv) * (11.0f / 16129.0f) : 0.0f;
+    v->lev = (float)d->lev * (1.0f / 100.0f);
+    v->on = 1;
 }
 static void drum_run(dvoice_t *v, float *out, int n)             /* adds n samples */
 {
-    float c[4], s[4], lv = 0;
-    int i, j;
+    float t[32], lv = 0.0f;
+    int i, k;
     if (!v->on) return;
-    { float k = v->w0 * v->pm * DR_EXP2(v->pa * v->pe);
-      for (j = 0; j < 4; j++) { float w = k * v->w[j]; if (w > 2.9f) { w = 0; v->a[j] = 0; } c[j] = DR_COS(w); s[j] = DR_SIN(w); } }
-    { int act[4]; for (j = 0; j < 4; j++) act[j] = v->a[j] > 1e-5f;
-      float drv = 1.0f + 7.0f * v->shape * v->shape;
-      int nn = v->n_l > 0.002f, xx = v->x_l > 0.002f, mm = v->ma > 1e-5f;
-      float d1 = 1.0f / (1.0f + v->nf * (v->nf + v->nk)), d2 = 1.0f / (1.0f + v->xf * (v->xf + v->xk));
-      for (i = 0; i < n; i++) {
-        float o = 0.0f, z;
-        for (j = 0; j < 4; j++) if (act[j]) {
-            float x = v->x[j] * c[j] - v->y[j] * s[j];
-            v->y[j] = v->x[j] * s[j] + v->y[j] * c[j]; v->x[j] = x;
-            z = v->y[j];
-            if (j == 0 && v->shape > 0.0f) { z *= drv; z = z / (1.0f + fabsf(z)) * (1.0f + drv) / drv; }
-            o += z * v->a[j]; v->a[j] *= v->da[j];
+    while (n > 0) {
+        int m = n > 32 ? 32 : n;
+        for (i = 0; i < m; i++) t[i] = 0.0f;
+        for (k = 0; k < 2; k++) {
+            splay_t *s = &v->s[k];
+            float f = s->f, a = s->a, inc = s->inc * v->pm, h0 = s->h[0], h1 = s->h[1], h2 = s->h[2], h3 = s->h[3];
+            if (a < 1e-4f || s->i >= s->n + 3u) { if (k == 0 || a < 1e-4f) s->a = 0.0f; continue; }
+            if (inc > 8.0f) inc = 8.0f;
+            for (i = 0; i < m; i++) {
+                float c1 = 0.5f * (h2 - h0), c2 = h0 - 2.5f * h1 + 2.0f * h2 - 0.5f * h3, c3 = 0.5f * (h3 - h0) + 1.5f * (h1 - h2);
+                t[i] += (((c3 * f + c2) * f + c1) * f + h1) * a;
+                a *= s->da;
+                f += inc;
+                while (f >= 1.0f) { f -= 1.0f; h0 = h1; h1 = h2; h2 = h3; if (s->i < s->n) h3 = ima_next(s); else { h3 = 0.0f; s->i++; } }
+            }
+            s->f = f; s->a = a; s->h[0] = h0; s->h[1] = h1; s->h[2] = h2; s->h[3] = h3;
+            lv += a;
         }
-        if (v->ta < 1.0f) { v->ta += v->dta; if (v->ta > 1.0f) { v->ta = 1.0f; if (v->rev) for (j = 0; j < 4; j++) v->da[j] *= 0.997f; } o *= v->rev ? v->ta * v->ta : v->ta; }
-        v->rnd = v->rnd * 1664525u + 1013904223u;
-        z = (float)(int32_t)v->rnd * (1.0f / 2147483648.0f);
-        if (v->bn > 0 && ++v->t >= v->bt) { v->t = 0; v->bn--; v->n_a = 0.0f; v->ne = 1.0f; }
-        if (nn) {
-            float hp = (z - (v->nk + v->nf) * v->s1 - v->s2) * d1, bp = v->nf * hp + v->s1, lp = v->nf * bp + v->s2;
-            v->s1 = v->nf * hp + bp; v->s2 = v->nf * bp + lp;
-            if (v->n_a < 1.0f) v->n_a += v->n_up; else v->ne *= v->bn > 0 ? v->n_d * v->n_d * v->n_d : v->n_d;
-            o += (lp * v->m0 + bp * v->m1 + hp * v->m2) * v->n_l * (v->n_a < 1.0f ? v->n_a * v->n_a : 1.0f) * v->ne;
+        if (v->lp > 0.0f) {
+            float z1 = v->z1, z2 = v->z2, g = v->lp;
+            for (i = 0; i < m; i++) { z1 += (t[i] - z1) * g; z2 += (z1 - z2) * g; t[i] = z2; }
+            v->z1 = z1; v->z2 = z2;
         }
-        if (xx) {
-            float y = -z, hp = (y - (v->xk + v->xf) * v->t1 - v->t2) * d2, bp = v->xf * hp + v->t1, lp = v->xf * bp + v->t2;
-            v->t1 = v->xf * hp + bp; v->t2 = v->xf * bp + lp;
-            if (v->x_a < 1.0f) v->x_a += v->x_up; else v->xe *= v->x_d;
-            o += (lp * v->k0 + bp * v->k1 + hp * v->k2) * v->x_l * (v->x_a < 1.0f ? v->x_a * v->x_a : 1.0f) * v->xe;
+        if (v->dr > 0.0f) {
+            float g = v->dr, q = 1.0f / (0.45f + 0.55f * (g > 3.0f ? 1.0f : g * (27.0f + g * g) / (27.0f + 9.0f * g * g)));
+            for (i = 0; i < m; i++) { float x = t[i] * g, y; x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; y = x * x; t[i] = x * (27.0f + y) / (27.0f + 9.0f * y) * q; }
         }
-        if (mm) {
-            float q = 0.0f, h, e = v->pm;
-            for (j = 0; j < 6; j++) { v->mp[j] += v->mi[j] * e; if (v->mp[j] >= 1.0f) v->mp[j] -= 1.0f; q += v->mp[j] < 0.5f ? 0.3f : -0.3f; }
-            h = q - v->h1; v->h1 = q - v->mh * h; q = h; h = q - v->h2; v->h2 = q - v->mh * h;
-            o += h * v->ma; v->ma *= v->md;
-        }
-        out[i] += o;
-      }
+        for (i = 0; i < m; i++) out[i] += t[i] * v->lev;
+        out += m; n -= m;
     }
-    for (i = 0; i < 4; i++) { float m = 1.5f - 0.5f * (v->x[i] * v->x[i] + v->y[i] * v->y[i]); v->x[i] *= m; v->y[i] *= m; lv += v->a[i]; }
-    for (i = 0; i < n; i += 32) { float q = v->dpe; q *= q; q *= q; q *= q; q *= q; q *= q; v->pe *= q; }
-    lv += v->ma + (v->n_a < 1.0f || v->bn > 0 ? 1.0f : v->ne) * v->n_l * (v->n_l > 0.002f) + (v->x_a < 1.0f ? 1.0f : v->xe) * v->x_l * (v->x_l > 0.002f);
-    if (lv < 0.0004f) v->on = 0;
+    if (lv < 1e-4f) v->on = 0;
 }

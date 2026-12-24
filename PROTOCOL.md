@@ -12,6 +12,7 @@ seven after a byte with their top bits (bit 0 the first one's).
 | 15 n | record |
 | 17 hi lo n (top b*7)* | n pattern bytes from this offset |
 | 18 hi lo n | names of up to eight patterns |
+| 1A title*12 (hi lo)*4 | the four knobs: a title and four places in the pattern (3FFE TUBE GAIN, 3FFF none), until a section button is pressed on the FM-1 |
 | 19 p / 1D / 1E | the part in hand / the pattern as saved / the whole pattern again |
 | 20 p n v / 21 p n | a note on part p / its end |
 | 22 p r s | the arpeggiator: ribbon 1..127 or 0, slider + 64 |

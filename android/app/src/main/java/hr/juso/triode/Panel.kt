@@ -38,7 +38,25 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     open inner class Hw(x: Float, y: Float, w: Float, h: Float) : Wg(x, y, w, h) { override val glass get() = false }
     private val wd = ArrayList<Wg>(); private var popup: Pop? = null
     private fun touch(q: Prm) { shown = q; shownAt = t(); msg = "" }
-    private fun set(q: Prm, v: Int) { synchronized(link) { q.put(p, v.coerceIn(q.lo, q.hi)) }; touch(q); invalidate() }
+    private fun set(q: Prm, v: Int) { val k = v.coerceIn(q.lo, q.hi); synchronized(link) { if (q.at in O.Q until O.TRIG && (q.at - O.Q) % 32 == Q.SND) Pattern.sound(p, (q.at - O.Q) / 32, k) else q.put(p, k) }; touch(q); invalidate() }
+
+    // ------------------------------------------------------------- what is touched here is under the FM-1's four knobs at once
+    private class Sec(val name: String, val x: Float, val y: Float, val w: Float, val h: Float, val tx: Float, val ty: Float, val of: () -> List<Prm?>)
+    private val secs = ArrayList<Sec>(); private var pulled = ""; private var pulledAt = IntArray(4)
+    private fun pull(name: String, l: List<Prm?>) { val at = IntArray(4) { l.getOrNull(it)?.at ?: 0x3FFF }; val s = st() ?: return; if (name == pulled && at.contentEquals(pulledAt) && (0..3).all { s.knob(it) == at[it] }) return
+        pulled = name; pulledAt = at; val v = IntArray(20); for (i in 0 until 12) v[i] = name.getOrElse(i) { ' ' }.code; for (i in 0..3) { v[12 + 2 * i] = at[i] shr 7; v[13 + 2 * i] = at[i] and 127 }; link.now(0x1A, *v) }
+    private val TUBE = Prm(0x3FFE, "TUBE GAIN", 0, 127)
+    private fun one(k: Int) = if (part < 14 || k == Q.LEVEL || k == Q.MOT) Params.q(p, part, k) else null
+    private fun ofPart() = if (Pattern.synth(part)) listOf(one(Q.SND), one(Q.CUT), one(Q.RES), one(Q.EGT)) else if (part < 9) listOf(one(Q.WAVE), one(Q.PITCH), one(Q.EGT), one(Q.LEVEL)) else listOf(one(Q.LEVEL), one(Q.MOT))
+    private fun ofPattern() = listOf(Params.bpm, Params.swing, Params.len, Params.last(p))
+    private fun pullPart() = pull(Names.PART[part], ofPart())
+    private fun pullAt(px: Float, py: Float, w: Wg?) { if (w is Part) return pullPart(); if (w is Ribbon || w is Slider) return pull("ARPEGGIO", listOf(Params.scale, Params.centre, Params.roll, Params.bpm)); if (w is SoundWin) return pullPart(); if (py > 247f) return
+        if (page == Page.PANEL) secs.firstOrNull { px >= it.x && px < it.x + it.w && py >= it.y && py < it.y + it.h }?.let { pull(it.name, it.of()) }
+        else when (page) { Page.PATTERNS, Page.SETUP, Page.SONG -> pull("PATTERN", ofPattern()); Page.NOTES, Page.MOTION -> pullPart(); Page.SOUND -> pull("OUTPUT", listOf(TUBE, Params.bpm, Params.swing, Params.lpf)); else -> {} } }
+    /** the FM-1's knob that turns this, 1..4, or 0 */
+    private fun knobOf(at: Int): Int { val s = st() ?: return 0; for (i in 0..3) if (s.knob(i) == at) return i + 1; return 0 }
+    private fun badge(at: Int, x: Float, y: Float) { val k = knobOf(at); if (k > 0) { d.dot(x, y, 5.4f, 0xFF1A0605.toInt()); d.dot(x, y, 4.7f, 0xFFE8361C.toInt()); d.text("$k", x, y - .2f, 7.6f, -1, 1) } }
+    inner class Tag(val cx: Float, val cy: Float, val at: () -> Prm?) : Hw(cx, cy, 0f, 0f) { override fun has(px: Float, py: Float) = false; override fun draw() { at()?.let { badge(it.at, cx, cy) } } }
     private fun nth(at: Int) = 0
     /** a moving knob's place now, or -1 */
     private fun moving(q: Prm): Float { val s = st() ?: return -1f; if (!s.playing) return -1f
@@ -49,14 +67,14 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     inner class Pot(cx: Float, cy: Float, val rad: Float, val label: String, val inv: Boolean = false, val mid: Boolean = false, val cw: Float = rad * 3.1f, val q: () -> Prm?) : Hw(cx - cw / 2, cy - rad * 1.6f, cw, rad * 3.5f) {
         private val cx = x + w / 2; private val cy = y + rad * 1.6f; private var acc = 0f; private var last = 0L
         override fun print() { d.ticks(cx, cy, rad, mid); if (inv) d.inverse(label, cx, cy + rad * 1.5f + 3.6f, 6.9f) else d.print(label, cx, cy + rad * 1.5f + 3.6f, 7.4f, max = w) }
-        override fun draw() { val q = q(); val v = if (q == null) 0f else ((q.get(p) - q.lo) / (q.hi - q.lo).toFloat()).coerceIn(0f, 1f); d.pot(cx, cy, rad, v); val m = if (q == null || down) -1f else moving(q); if (m >= 0) { val a = Math.toRadians(135.0 + 270 * m); d.lamp(cx + cos(a).toFloat() * rad * 1.28f, cy + sin(a).toFloat() * rad * 1.28f, true, rad = 1.5f) } }
+        override fun draw() { val q = q(); val v = if (q == null) 0f else ((q.get(p) - q.lo) / (q.hi - q.lo).toFloat()).coerceIn(0f, 1f); d.pot(cx, cy, rad, v); val m = if (q == null || down) -1f else moving(q); if (m >= 0) { val a = Math.toRadians(135.0 + 270 * m); d.lamp(cx + cos(a).toFloat() * rad * 1.28f, cy + sin(a).toFloat() * rad * 1.28f, true, rad = 1.5f) }; if (q != null) badge(q.at, cx - rad * 1.32f, cy + rad * 1.12f) }
         override fun press(px: Float, py: Float) { acc = 0f; val q = q() ?: return; val n = t(); if (n - last < 300) { set(q, q.get(link.orig)); host.buzz() }; last = n; touch(q) }
         override fun drag(px: Float, py: Float, dx: Float, dy: Float) { val q = q() ?: return; val sp = q.hi - q.lo; acc += (dx * .5f - dy) * (if (sp < 24) sp / 110f else sp / 170f); val n = acc.toInt(); if (n != 0) { acc -= n; val o = q.get(p); var v = (o + n).coerceIn(q.lo, q.hi); if (q.mid >= 0 && (o - q.mid).toLong() * (v - q.mid) < 0) { v = q.mid; acc = 0f; host.buzz() }; if ((v == q.lo || v == q.hi) && v != o) host.buzz(); set(q, v) } } }
     /** the two switches of sixteen places */
     inner class Switch(x: Float, y: Float, w: Float, h: Float, val rad: Float, val names: Array<String>, val get: () -> Prm?, val put: (Int) -> Unit) : Hw(x, y, w, h) { private var acc = 0f; private val cx = x + w / 2; private val cy = y + h * .53f
         private fun an(i: Int) = 112.5 + 21.0 * i
         override fun print() { for (i in 0..15) { val a = Math.toRadians(an(i)); val q = cos(a).toFloat(); val s = sin(a).toFloat(); d.line(cx + q * rad * 1.16f, cy + s * rad * 1.16f, cx + q * rad * 1.32f, cy + s * rad * 1.32f, d.fin.print, 1f); val al = if (q > .1f) 0 else if (q < -.1f) 2 else 1; val k = if (abs(q) < .5f) 1.58f + .1f * abs(s) else 1.46f; val room = if (al == 0) x + w - (cx + q * rad * k) else if (al == 2) cx + q * rad * k - x else 40f; d.print(names[i], cx + q * rad * k, cy + s * rad * (if (abs(q) < .25f && s < 0) 1.98f else if (abs(q) < .5f) 1.68f else 1.52f), 6.5f, al, max = room) } }
-        override fun draw() { val v = get()?.get(p) ?: 0; d.pot(cx, cy, rad, v / 15f, true, an(0), 315.0) }
+        override fun draw() { val v = get()?.get(p) ?: 0; d.pot(cx, cy, rad, v / 15f, true, an(0), 315.0); get()?.let { badge(it.at, cx, cy + rad * 1.34f) } }
         override fun press(px: Float, py: Float) { acc = 0f; get()?.let { touch(it) } }
         override fun drag(px: Float, py: Float, dx: Float, dy: Float) { acc += (dx * .7f - dy) / 13f; val n = acc.toInt(); if (n != 0) { acc -= n; val q = get() ?: return; val v = (q.get(p) + n).coerceIn(0, 15); if (v != q.get(p)) { put(v); host.buzz(); touch(get()!!) } } }
         override fun up(px: Float, py: Float, tap: Boolean) { if (tap) get()?.let { q -> val a = (Math.toDegrees(atan2((py - cy).toDouble(), (px - cx).toDouble())) - an(0) + 720 + 10) % 360; val i = (a / 21).toInt(); if (hypot(px - cx, py - cy) > rad && i in 0..15) { put(i); host.buzz(); touch(get()!!) } else pick(q, put) } } }
@@ -96,13 +114,17 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun up(px: Float, py: Float, tap: Boolean) { if (!tap) return; val q = q(); if (px < x + w * .24f) set(q, q.get(p) - 1) else if (px > x + w * .76f) set(q, q.get(p) + 1) else if (q.opts != null) pick(q) { set(q(), it) } } }
 
     /** a list over the panel */
-    inner class Pop(val title: String, val items: List<String>, val now: Int, val colour: Int, val take: (Int) -> Unit) { var y0 = 0f; private val cols = if (items.size > 60) 8 else if (items.size > 24) 6 else if (items.size > 12) 4 else 3; private val cw = (W - 40) / cols; private val ch = 27f; private val rows = (items.size + cols - 1) / cols; private val top = 40f; val room = 400f - top - 14
-        init { y0 = (now / cols * ch - room / 2).coerceIn(0f, max(0f, rows * ch - room)) }
+    inner class Pop(val title: String, val items: List<String>, var now: Int, val colour: Int, val groups: List<Pair<String, Int>> = emptyList(), val stay: Boolean = false, val take: (Int) -> Unit) { var y0 = 0f; private val cols = if (items.size > 60) 8 else if (items.size > 24) 6 else if (items.size > 12) 4 else 3; private val cw = (W - 40) / cols; private val ch = 27f; private val top = 40f
+        private val cell = IntArray(items.size); private val heads = ArrayList<Pair<Int, String>>(); private var rows = 0          // a cell: row * cols + column; a kind starts a row of its own
+        init { if (groups.isEmpty()) { for (i in items.indices) cell[i] = i; rows = (items.size + cols - 1) / cols } else { var i = 0; for ((n, c) in groups) { heads += rows to n; rows++; for (k in 0 until c) if (i < items.size) cell[i++] = rows * cols + k; rows += (c + cols - 1) / cols } } }
+        val room = 400f - top - 14
+        init { y0 = (cell.getOrElse(now) { 0 } / cols * ch - room / 2).coerceIn(0f, max(0f, rows * ch - room)) }
         fun draw() { d.glass(12f, 10f, W - 24, 380f); d.lcd = true; d.text(title, 24f, 25f, 14f, C.WHITE); d.text("CLOSE", W - 26, 25f, 11f, C.WHITE, 2)
             d.c.save(); d.c.clipRect(14f, top, W - 14, top + room)
-            for (i in items.indices) { val xx = 20 + i % cols * cw; val yy = top + i / cols * ch - y0; if (yy < top - ch || yy > top + room) continue; d.button(xx + 2, yy + 2, cw - 4, ch - 5, items[i], i == now, false, 10.5f, -1) }
+            for ((r, n) in heads) { val yy = top + r * ch - y0; if (yy > top - ch && yy < top + room) { d.text(n, 24f, yy + ch * .62f, 11f, C.WHITE); val a = 30f + d.width(n, 11f); d.rect(a, yy + ch * .62f, W - 24 - a, 1f, C.WHITE) } }
+            for (i in items.indices) { val xx = 20 + cell[i] % cols * cw; val yy = top + cell[i] / cols * ch - y0; if (yy < top - ch || yy > top + room) continue; d.button(xx + 2, yy + 2, cw - 4, ch - 5, items[i], i == now, false, 10.5f, -1) }
             d.c.restore(); d.lcd = false }
-        fun tap(px: Float, py: Float) { if (py < top) { popup = null; return }; val i = ((py - top + y0) / ch).toInt() * cols + ((px - 20) / cw).toInt(); if (px >= 20 && px < W - 20 && i in items.indices) { popup = null; take(i); host.buzz() } }
+        fun tap(px: Float, py: Float) { if (py < top) { popup = null; return }; val i = cell.indexOf(((py - top + y0) / ch).toInt() * cols + ((px - 20) / cw).toInt()); if (px >= 20 && px < W - 20 && i >= 0) { if (stay) now = i else popup = null; take(i); host.buzz() } }
         fun drag(dy: Float) { y0 = (y0 - dy).coerceIn(0f, max(0f, rows * ch - room)) } }
     private fun pick(q: Prm, put: (Int) -> Unit) { val o = q.opts ?: return; popup = Pop(q.name, o.toList(), q.get(p) - q.lo, col) { put(q.lo + it) }; invalidate() }
 
@@ -121,7 +143,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private fun patDial(n: Int) { val s = st() ?: return; val c = s.fact + s.user; if (s.song != 0) link.song(0); link.select((s.want + n + c) % c) }
     private val menu: Map<Mode, List<M>> = mapOf(
         Mode.PATTERN to listOf(M("PATTERN", { "" }) { patDial(it) }, mp("TEMPO") { Params.bpm }, mp("SWING") { Params.swing }, mp("ROLL TYPE") { Params.roll }, mp("LENGTH") { Params.len }, mp("BEAT") { Params.beat }, mp("ARP SCALE") { Params.scale }),
-        Mode.PART to listOf(mp("WAVE", qp(Q.WAVE)), mp("SYNTH TUNE", qs(Q.TUNE)), mp("SWING SW", qp(Q.SWING)), mp("ACCENT SW", qp(Q.ACC))),
+        Mode.PART to listOf(mp("SOUND") { if (Pattern.synth(part)) Params.q(p, part, Q.SND) else qp(Q.WAVE)() }, mp("OSC WAVE", qs(Q.WAVE)), mp("SYNTH TUNE", qs(Q.TUNE)), mp("SWING SW", qp(Q.SWING)), mp("ACCENT SW", qp(Q.ACC))),
         Mode.STEP to listOf(M("MOTION DEST", { val (a, k) = lanes[lane.coerceIn(0, lanes.size - 1)]; (if (a >= 16) "FX${a - 15} " else "") + Params.mot(p, a, k).name }) { lane = (lane + it).coerceIn(0, lanes.size - 1) },
             M("MOTION VAL", { val (a, k) = lanes[lane.coerceIn(0, lanes.size - 1)]; val i = Pattern.motion(p, a, k); "%d: %s".format(stepN() + 1, if (i < 0) "---" else "${Pattern.u(p, O.MOT + i * 128 + stepN())}") }) { n -> val (a, k) = lanes[lane.coerceIn(0, lanes.size - 1)]; val r = Params.mot(p, a, k); synchronized(link) { var i = Pattern.motion(p, a, k); if (i < 0) i = Pattern.addMotion(p, a, k, r.get(p)); if (i >= 0) { val o = O.MOT + i * 128 + stepN(); p[o] = (Pattern.u(p, o) + n).coerceIn(r.lo, r.hi).toByte() } } },
             M("GATE TIME", { if (Pattern.synth(part) && Pattern.on(p, part, stepN())) "%d: %.2f".format(java.util.Locale.US, stepN() + 1, Pattern.gateSteps(Pattern.gate(p, part, stepN()))) else "${stepN() + 1}: ---" }) { n -> if (Pattern.synth(part)) synchronized(link) { val o = O.GATE + (part - 9) * 128 + stepN(); p[o] = (Pattern.u(p, o) + n).coerceIn(1, 128).toByte() } },
@@ -140,7 +162,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private fun pname(n: Int): String { val f = st()?.fact ?: 32; return if (n < f) "A%02d".format(n + 1) else "B%02d".format(n - f + 1) }
     private fun write() { val o = op; if (o != null) { op = null; o.go(); return }; val s = st() ?: return say("PLUG IN THE FM-1"); val f = s.fact; var k = if (s.pat >= f) s.pat - f else (0 until s.user).firstOrNull { !link.used[f + it] } ?: 0
         ask("WRITE TO", { pname(f + k) + " " + (if (link.used[f + k]) link.names[f + k] ?: "" else "EMPTY") }, { k = (k + it + s.user) % s.user }) { link.save(k); say("WRITTEN " + pname(f + k)) } }
-    private fun dial(n: Int) { val o = op; dialTurn += n * .13f; host.buzz(); if (o != null) o.dial(n) else if (soloK?.down == true) { soloK!!.used = true; trans(n) } else { item().dial(n); shown = null; msg = "" }; invalidate() }
+    private fun dial(n: Int) { val o = op; dialTurn += n * .13f; host.buzz(); if (o != null) o.dial(n) else if (soloK?.down == true) { soloK!!.used = true; trans(n) } else { val q = shown; if (q != null && t() - shownAt < 5000) set(q, q.get(p) + n * (if (q.wide) 10 else 1)) else { item().dial(n); shown = null }; msg = "" }; invalidate() }
     private fun hear() { if (st()?.playing != true && Pattern.synth(part)) { link.on(part, lastNote[part], 100); val pt = part; val nn = lastNote[part]; postDelayed({ link.off(pt, nn) }, 120) } }
 
     // ------------------------------------------------------------- SHIFT and the words under the step keys
@@ -164,7 +186,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     // ------------------------------------------------------------- the layout
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { u = h / 400f; W = w / u; build() }
     private var shift = false; private var muteK: Key? = null; private var soloK: Key? = null; private var shiftK: Key? = null; private var eraseK: Key? = null
-    fun build() { wd.clear(); if (W < 10 || width == 0) return
+    fun build() { wd.clear(); secs.clear(); if (W < 10 || width == 0) return
         if (page == Page.PANEL) upper() else { val tw = (W - 28 - 5 * 4) / 7.4f; wd += Btn(14f, 10f, tw * .9f, 21f, "CLOSE", size = 10f) { if (fwRun) say("NOT YET") else page = Page.PANEL }; var x = 14f + tw * .9f + 4; val gw = (W - 14 - x - 4 * 5) / 6; if (page != Page.INSTALL) for (g in Page.entries.drop(1).dropLast(1)) { wd += Btn(x, 10f, gw, 21f, g.label, { page == g }, 10f) { page = g }; x += gw + 4 }
             when (page) { Page.PATTERNS -> patterns(); Page.SETUP -> setup(); Page.NOTES -> notes(); Page.MOTION -> motion(); Page.SONG -> songs(); Page.INSTALL -> installer(); else -> sound() } }
         lower()
@@ -176,10 +198,14 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         wd += Ink { d.print("TRIODE", x0 + aw * .99f, 10f, 13f, 2); val u0 = x0 + 6 + (lw - 12) * .03f; val c = (lw - 12) * .94f / 14; for (i in 0..13) { val s = Names.PARTS[i].removePrefix("S"); if (i < 9) d.print(s, u0 + c * (i + .5f), 85.5f, 6f) }; d.rule(u0 + 1, 90.5f, u0 + c * 9 - 2, 90.5f); d.inverse("S1  -  S5", u0 + c * 11.5f, 86.5f, 6f, c * 4.7f) }
         val kx = x0 + lw + 5; val kw = aw * .155f; wd += Key(kx, 21f, kw, 11.5f, "WRITE", size = 6.6f, lit = { op != null || st()?.dirty == true }) { if (shift) { shift = false; host.rename() } else write() }; wd += Key(kx, 40f, kw, 11.5f, "COMPARE", size = 6.6f) { link.reload(); say("AS WRITTEN") }; wd += Key(kx, 59f, kw, 11.5f, "TEMPO LOCK", size = 6.6f, lit = { lockBpm > 0 }) { lockBpm = if (lockBpm > 0) 0 else Params.bpm.get(p) }; wd += Key(kx, 78f, kw, 11.5f, "DISPLAY", size = 6.6f) { page = Page.NOTES }; wd += Ink { d.print("RENAME", kx + kw / 2, 15.5f, 6f) }
         val wr = min(aw * .105f, 27f); val wx = x0 + aw - wr - 6; wd += Dial(wx, 56f, wr); wd += object : Hw(wx - wr - 1, 24f, 1f, 1f) { override fun has(px: Float, py: Float) = false; override fun print() { d.print("BEAT", x + 5, y - 1, 6f, 0) }; override fun draw() { val s = st(); d.lamp(x, y - 1, s?.playing == true && s.step % 4 < 2, true) } }
+        secs += Sec("PATTERN", 0f, 0f, x0 + aw + 3, 248f, -9f, 0f) { when (mode) { Mode.PART, Mode.STEP -> if (part < 14) listOf(ofPart()[0], qs(Q.TUNE)(), one(Q.SWING), one(Q.ACC)) else ofPart(); Mode.GLOBAL -> listOf(Params.centre, Params.lpf, Params.chain, TUBE); else -> ofPattern() } }
+        secs += Sec("TUBE", bx - 4, 0f, bw + 4, 74f, -9f, 0f) { listOf(TUBE, one(Q.DRV).takeIf { Pattern.synth(part) }, one(Q.LEVEL), Params.bpm) }; secs += Sec("EFFECT", bx - 4, 74f, bw + 4, 174f, bx + bw / 2 - 25, 82f) { listOf(Params.fx(p, fxSel, 0), Params.fx(p, fxSel, 1), Params.fx(p, fxSel, 2), one(Q.SEND)) }
+        secs += Sec("PART COMMON", rx - 4, 0f, cw + 5, 125f, rx + cw / 2 - 37, 14f) { listOf(if (part < 9) one(Q.PITCH) else qs(Q.GLIDE)(), one(Q.EGT), one(Q.PAN), one(Q.LEVEL)) }; secs += Sec("MODULATION", dx - 5, 0f, W - dx + 5, 125f, dx + dw / 2 - 34, 14f) { listOf(one(Q.MSPD), one(Q.MDEP), one(Q.MTYPE), one(Q.MDST)) }
+        secs += Sec("OSCILLATOR", rx - 4, 125f, cw + 5, 122f, rx + 7, 134f) { if (Pattern.synth(part)) listOf(one(Q.OSC), one(Q.WAVE), one(Q.ED1), one(Q.ED2)) else ofPart() }; secs += Sec("FILTER", dx - 5, 125f, W - dx + 5, 122f, dx + 7, 134f) { if (Pattern.synth(part)) listOf(one(Q.CUT), one(Q.RES), one(Q.EGI), one(Q.DRV)) else ofPart() }
         // --- the menu, printed; the keys under it
         val my = 98f; val mx = x0 + 25; val mw = (aw - 27) / 6; wd += Key(x0 + 1, my + 3, 17f, 17f, "", sign = { a, b -> tri(a, b, 0f, -1f) }) { cur(-1) }; wd += Key(x0 + 1, my + 29, 17f, 17f, "", sign = { a, b -> tri(a, b, 0f, 1f) }) { cur(1) }
         wd += object : Hw(mx, my, aw - 27, 54f) { override fun print() { for (m in Mode.entries) { val xx = mx + m.ordinal * mw; d.rule(xx, my + .5f, xx, my + 52); menu[m]!!.forEachIndexed { i, a -> d.print(a.label, xx + 7.5f, my + 4 + i * 7.6f, 6.4f, 0, max = mw - 9) } } }
-            override fun draw() { val xx = mx + mode.ordinal * mw; d.lamp(xx + 3.7f, my + 4 + at[mode.ordinal] * 7.6f, true, rad = 1.5f) }
+            override fun draw() { val xx = mx + mode.ordinal * mw; d.lamp(xx + 3.7f, my + 4 + at[mode.ordinal] * 7.6f, true, rad = 1.5f); for ((i, a) in listOf(1 to O.BPM, 2 to O.SWING, 4 to O.LEN)) badge(a, mx + mw - 9f, my + 4 + i * 7.6f) }
             override fun press(px: Float, py: Float) = drag(px, py, 0f, 0f); override fun drag(px: Float, py: Float, dx: Float, dy: Float) { val m = Mode.entries[((px - mx) / mw).toInt().coerceIn(0, 5)]; val i = ((py - my) / 7.6f).toInt().coerceIn(0, menu[m]!!.size - 1); if (m != mode || i != at[m.ordinal]) { op = null; mode = m; at[m.ordinal] = i; shown = null; msg = ""; host.buzz(); if (m == Mode.SONG && link.songs[song] == null) link.askSong(song) } } }
         for (m in Mode.entries) wd += Key(mx + m.ordinal * mw + 1, 158f, mw - 5, 12.5f, m.key, size = 6.6f, lit = { mode == m }) { modeTo(m) }
         // --- transport, in its recess
@@ -194,7 +220,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         wd += Ink { val s = d.fin; d.fin = FINISHES[2]; d.print("PART", muteK!!.x + k / 2, ty + 10, 6.4f); d.inverse("TRANSPOSE", soloK!!.x + k / 2 - 1, ty + 10, 5.8f, k + 4); d.fin = s }
         // --- the tubes, their gain, the effects under them
         val tw = bw * .63f; wd += object : Hw(bx, 10f, tw, 62f) { override fun has(px: Float, py: Float) = false; override fun draw() = d.tubes(x, y, w, h, tube / 127f, hit) }
-        wd += object : Hw(bx + tw + 1, 10f, bw - tw - 1, 62f) { private var acc = 0f; private val cx = x + w / 2; override fun print() { d.ticks(cx, y + 25, 13.5f, false); d.print("TUBE GAIN", cx, y + 51, 7.2f, max = w) }; override fun draw() = d.pot(cx, y + 25, 13.5f, tube / 127f)
+        wd += object : Hw(bx + tw + 1, 10f, bw - tw - 1, 62f) { private var acc = 0f; private val cx = x + w / 2; override fun print() { d.ticks(cx, y + 25, 13.5f, false); d.print("TUBE GAIN", cx, y + 51, 7.2f, max = w) }; override fun draw() { d.pot(cx, y + 25, 13.5f, tube / 127f); badge(0x3FFE, cx - 13.5f * 1.3f, y + 25 + 13.5f * 1.1f) }
             override fun press(px: Float, py: Float) { say2("TUBE GAIN", "$tube") }; override fun drag(px: Float, py: Float, dx: Float, dy: Float) { acc += (dx * .5f - dy) * .75f; val n = acc.toInt(); if (n != 0) { acc -= n; tube = (tube + n).coerceIn(0, 127); tubeAt = t(); link.tube(tube); say2("TUBE GAIN", "$tube") } } }
         wd += Ink { head("EFFECT", bx, 82f, bw) }
         wd += Switch(bx, 84f, bw, 76f, 16.5f, arrayOf("REVERB", "BPM DLY", "SHORT DLY", "MOD DLY", "GRAIN SFT", "CHO/FLG", "PHASER", "RING MOD", "TALKING", "PITCH SFT", "COMP", "DISTORT", "DECIMATE", "EQ", "LPF", "HPF"), { Params.fx(p, fxSel, 0) }) { set(Params.fx(p, fxSel, 0), it) }
@@ -214,6 +240,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         wd += Lamps(dx + dw * .615f, 26f, 14.5f, listOf("saw", "squ", "tri", "sh", "eg"), true) { qp(Q.MTYPE)()?.get(p) ?: -1 }; wd += Lamps(dx + dw * .79f, 24f, 12.6f, listOf("PITCH", "OSC EDIT 1", "OSC EDIT 2", "CUTOFF", "AMP", "PAN"), inv = setOf(1, 2, 3)) { qp(Q.MDST)()?.get(p) ?: -1 }
         wd += Key(dx + 2, pky, mk * 1.5f, 14f, "BPM SYNC", size = 6.8f, lit = { (qp(Q.MSYNC)()?.get(p) ?: 0) != 0 }) { qp(Q.MSYNC)()?.let { set(it, 1 - it.get(p)) } }; wd += Key(dx + dw * .575f, pky, dw * .18f, 14f, "TYPE", size = 6.8f) { qp(Q.MTYPE)()?.let { set(it, (it.get(p) + 1) % 5) } }
         wd += Key(dx + dw * .78f, pky, dw * .21f, 14f, "DEST", size = 6.8f) { qp(Q.MDST)()?.let { r -> var v = r.get(p); do v = (v + 1) % 6 while (part < 9 && v in 1..3); set(r, v) } }
+        wd += Tag(dx + dw * .575f, pky) { one(Q.MTYPE) }; wd += Tag(dx + dw * .78f, pky) { one(Q.MDST) }; wd += Tag(px_(2), pky) { one(Q.SEND) }; wd += Tag(rx + cw * .06f, 236f) { if (Pattern.synth(part)) one(Q.WAVE) else null }
         // --- the synth half
         wd += Ink { d.inverse("SYNTH OSCILLATOR", rx + cw / 2 - 1, 134f, 8.4f, cw); d.inverse("SYNTH FILTER", dx + dw / 2, 134f, 8.4f, dw) }
         wd += Switch(rx, 144f, cw * .68f, 102f, 20f, arrayOf("WAVEFORM", "DUAL OSC", "CHORD", "UNISON", "RING MOD", "OSC SYNC", "CROSS MOD", "VPM", "WS", "ADDITIVE", "COMB", "FORMANT", "NOISE", "PCM+COMB", "PCM+WS", "AUDIO IN"), qs(Q.OSC)) { osc(it) }
@@ -221,6 +248,14 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         val fw = dw / 4; val fr = min(13.5f, fw * .31f); for ((i, a) in listOf(Q.CUT to "CUTOFF", Q.RES to "RESO", Q.EGI to "EG INT", Q.DRV to "DRIVE").withIndex()) wd += Pot(dx + fw * (i + .5f), 172f, fr, a.second, true, i == 2, fw, qs(a.first))
         wd += Lamps(dx + dw * .50f, 210f, 13f, listOf("LPF", "BPF")) { qs(Q.FTYPE)()?.get(p)?.let { if (it == 0) 0 else if (it == 2) 1 else -1 } ?: -1 }; wd += Lamps(dx + dw * .74f, 210f, 13f, listOf("HPF", "BPF+")) { qs(Q.FTYPE)()?.get(p)?.let { if (it == 1) 0 else if (it == 3) 1 else -1 } ?: -1 }
         wd += Key(dx + 6, 216f, dw * .36f, 15f, "TYPE", size = 7f) { qs(Q.FTYPE)()?.let { set(it, (it.get(p) + 1) and 3) } } }
+    /** the sound in hand, always there: the arrows step, the name opens them all */
+    inner class SoundWin(x: Float, y: Float, w: Float, h: Float) : Hw(x, y, w, h) { private fun q() = if (part >= 14) null else Params.q(p, part, if (part < 9) Q.WAVE else Q.SND)
+        override fun print() { d.glass(x, y, w, h) }
+        override fun draw() { val q = q(); d.lcd = true; d.text("‹", x + 8, y + h / 2 - 1, 15f, -1, 1); d.text("›", x + w - 8, y + h / 2 - 1, 15f, -1, 1); d.text(if (q == null) "ACCENT" else if (part >= 9 && q.get(p) == 0) "OWN SOUND" else q.text(p), x + w / 2, y + h / 2, 10.5f, -1, 1, max = w - 32); d.lcd = false }
+        override fun up(px: Float, py: Float, tap: Boolean) { val q = q() ?: return; if (!tap) return; val side = if (px < x + w * .27f) -1 else if (px > x + w * .73f) 1 else 0; if (side == 0) sounds() else { val n = q.hi - q.lo + 1; set(q, q.lo + (q.get(p) - q.lo + side + n) % n); demo() }; host.buzz() } }
+    private fun demo() { if (st()?.playing == true) return; val pt = part; if (pt < 9) { link.on(pt, 60, 105); return }; val v = Pattern.u(p, Pattern.q(pt, Q.SND)); val nn = if (v in 1..Names.SOUNDN[0]) 36 else lastNote[pt].coerceIn(48, 72); link.on(pt, nn, 105); postDelayed({ link.off(pt, nn) }, 420) }
+    private fun sounds() { if (part >= 14) return; val drum = part < 9; val q = Params.q(p, part, if (drum) Q.WAVE else Q.SND); val g = if (drum) listOf("KICK" to 41, "SNARE" to 40, "RIM, CLAP" to 13, "HI-HAT" to 26, "CYMBAL" to 10, "TOM" to 7, "HAND" to 55, "SYNTH, EFFECT" to 15) else Names.SOUNDCAT.zip(Names.SOUNDN.toList())
+        popup = Pop(Names.PART[part] + ": SOUND", q.opts!!.toList(), q.get(p) - q.lo, col, g, true) { set(q, q.lo + it); demo() } }
     private fun head(s: String, x: Float, y: Float, w: Float) { d.print(s, x + w / 2, y, 8.8f); }
     private fun say2(a: String, b: String) { op2 = a to b; op2At = t(); shown = null; msg = ""; invalidate() }
     private var op2: Pair<String, String>? = null; private var op2At = 0L; private var muteOn = false; private var soloOn = false
@@ -232,6 +267,8 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private fun osc(v: Int) { if (!Pattern.synth(part)) return; val E = intArrayOf(0, 64, 64, 68, 40, 64, 48, 64, 100, 85, 0, 40, 50, 64, 50, 3, 40, 64, 3, 7, 90, 31, 30, 64, 0, 64, 0, 0, 0, 0, 80, 0)
         synchronized(link) { p[Pattern.q(part, Q.WAVE)] = 0; p[Pattern.q(part, Q.ED1)] = E[2 * v].toByte(); p[Pattern.q(part, Q.ED2)] = E[2 * v + 1].toByte() }; set(Params.q(p, part, Q.OSC), v) }
 
+    /** a lamp by the name of what the FM-1's knobs have */
+    private fun pullLamps() { val s = st(); for (c in secs) if (c.tx > 0) { val l = c.of(); d.lamp(c.tx, c.ty, s != null && (0..3).all { s.knob(it) == (l.getOrNull(it)?.at ?: 0x3FFF) }, rad = 2f) } }
     /** two lines of twelve letters */
     inner class Lcd(x: Float, y: Float, w: Float, h: Float) : Hw(x, y, w, h) { override fun print() = d.glass(x, y, w, h)
         private val px = w * .94f / 71; private val lx = x + w * .03f
@@ -239,11 +276,12 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun draw() { val s = st(); val n = t(); val o = op; val it = item(); val q = shown; var a: String; var b: String; var orig = false
             if (msg.isNotEmpty() && n - msgAt < 2200) { a = roll(msg); b = "" } else if (o != null) { a = o.title; b = o.text() } else if (op2 != null && n - op2At < 1600) { a = op2!!.first; b = op2!!.second } else if (q != null && n - shownAt < 1800) { a = q.name; b = q.text(p); orig = q.get(p) == q.get(link.orig) }
             else if (s == null) { a = if (host.busy()) "FM-1 IS BUSY" else if (host.silent()) "NOT TRIODE" else "PLUG IN THE"; b = if (host.busy()) "CLOSE PAGE" else if (host.silent()) "TAP: INSTALL" else "FM-1 BY USB" }
+            else if (s.version < 2) { a = "FM-1 IS OLD"; b = "TAP: UPDATE" }
             else if (mode == Mode.PATTERN && at[0] == 0 || patSet) { a = Pattern.name(p); b = pname(s.want) + (if (s.want != s.pat && n / 200 % 2 == 0L) "  >" else "") + (if (s.dirty) " *" else ""); b = b.padEnd(7) + Params.bpm.text(p).padStart(5) } else { a = it.label; b = it.text(); orig = it.orig() }
             d.dots(a.padEnd(12).take(12), lx, y + h * .07f, px); d.dots(b.padEnd(12).take(12), lx, y + h * .43f, px); d.lcd = true; val yy = y + h * .815f
             for ((i, z) in listOf("PLAY" to (s?.playing == true), "REC" to (s?.rec == true), "SONG" to ((s?.song ?: 0) != 0), "EXT" to (s?.ext == true), "SHIFT" to shift, "ORIGINAL VALUE" to orig).withIndex()) if (z.second) d.text(z.first, lx + px * floatArrayOf(0f, 9f, 17f, 26f, 34f, 71f)[i], yy, 6.2f, -1, if (i == 5) 2 else 0)
             val c = w * .94f / 14; for (i in 0..13) { val m = mute shr i and 1 != 0 || (solo != 0 && solo shr i and 1 == 0); val on = s != null && s.sounding shr i and 1 != 0; d.rect(lx + i * c + 1, y + h * .915f, c - 2.2f, h * .05f, if (on) -1 else if (m) C.WELL else 0xFF505050.toInt()) }; d.lcd = false }
-        override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { page = if (st() == null) Page.INSTALL else Page.PATTERNS } } }
+        override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { page = if ((st()?.version ?: 0) < 2) Page.INSTALL else Page.PATTERNS } } }
     inner class Dial(val cx: Float, val cy: Float, val rad: Float) : Hw(cx - rad * 1.2f, cy - rad * 1.2f, rad * 2.4f, rad * 2.4f) { private var a0 = 0f; private var acc = 0f; private var turn = 0f
         override fun draw() = d.wheel(cx, cy, rad, turn + (if (down) 0f else 0f))
         override fun press(px: Float, py: Float) { a0 = atan2(py - cy, px - cx); acc = 0f }
@@ -263,6 +301,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
             override fun draw() { val n = Pattern.u(p, O.LEN); val s = st(); val here = if (s?.playing == true) s.step / max(1, Pattern.u(p, O.LAST)) else -1; val sel = if (keyboard) oct else if (patSet) setBank else bar; for (i in 0..7) { d.lamp(x + c * (i + .5f), my + 3f, i == here || (here < 0 && !keyboard && !patSet && i < n && false), true); d.lamp(x + c * (i + .5f), my + 12f, i == sel) } }
             override fun press(px: Float, py: Float) { val i = ((px - x) / c).toInt().coerceIn(0, 7); if (keyboard) oct = i else if (patSet) setBank = i.coerceAtMost(5) else if (i < Pattern.u(p, O.LEN)) { bar = i; follow = false }; host.buzz() } }
         wd += Key(x0 + kw * 11.6f, my, kw * .95f, 15f, "FOLLOW", size = 6.8f, lit = { follow }) { follow = !follow }
+        wd += SoundWin(x0 + kw * 12.82f, my + 1.2f, kw * 3.04f, 12.6f)
         val sy = y0 + 81; wd += Ink { for (i in 0 until 16) { val a = SH[i].split("\n"); d.print(a[0], x0 + (i + .5f) * kw, sy + 49, 5.9f, max = kw - 1, b = false); d.print(a[1], x0 + (i + .5f) * kw, sy + 55.6f, 5.9f, max = kw - 1, b = false) }; for (i in 0 until 4) d.rule(x0 + i * 4 * kw + 3, sy - 3f, x0 + (i + 1) * 4 * kw - 3, sy - 3f) }
         for (i in 0 until 16) wd += Step(i, x0 + i * kw + 2.4f, sy + 1, kw - 4.8f, 41f) }
     private fun sh(n: Int) { if (keyboard) oct = (oct + n).coerceIn(0, 7) else if (patSet) setBank = (setBank + n).coerceIn(0, 5) else { bar = (bar + n).coerceIn(0, Pattern.u(p, O.LEN) - 1); follow = false } }
@@ -271,7 +310,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun draw() { val s = st(); val hitNow = if (n < 14) s != null && s.sounding shr n and 1 != 0 else s?.playing == true && Pattern.on(p, n, s.step); val m = n < 14 && (mute shr n and 1 != 0 || (solo != 0 && solo shr n and 1 == 0)); val held = muteK?.down == true || muteOn
             val lit = if (held && n < 14) (if (m) 0f else .8f) else if (n == part) 1f else if (hitNow && !m) .55f else 0f; d.rubber(x, y, w, h, lit, down); if (n >= 14) d.legend("ACCENT", x + w / 2, y + h / 2, 6.8f, max = w - 4) else { d.legend(Names.PARTS[n].removePrefix("S"), x + w / 2, y + h / 2 + (if (down) .8f else 0f), 14.5f); if (m) d.line(x + 5, y + h - 5, x + w - 5, y + 5, 0xA01E2023.toInt(), 1f) } }
         override fun press(px: Float, py: Float) { host.buzz(); if (n < 14 && (muteK?.down == true || muteOn)) { muteK?.used = true; mute = mute xor (1 shl n); link.mute(mute); return }; if (n < 14 && (soloK?.down == true || soloOn)) { soloK?.used = true; solo = solo xor (1 shl n); link.solo(solo); return }
-            choose(n); op = null; if (n < 14) { if (shown != null) shown = null; note = if (n < 9) 60 else lastNote[n]; if (n < 9 || st()?.playing != true) link.on(n, note, (118 - 40 * abs((py - y) / h - .5f)).toInt()) else note = -1 }; say2(Names.PART[n], if (n < 9) Names.DRUM[Params.q(p, n, Q.WAVE).get(p).coerceIn(0, 206)] else if (n < 14) Names.OSC[Params.q(p, n, Q.OSC).get(p) and 15] else "ACCENT") }
+            choose(n); op = null; if (n < 14) { if (shown != null) shown = null; note = if (n < 9) 60 else lastNote[n]; if (n < 9 || st()?.playing != true) link.on(n, note, (118 - 40 * abs((py - y) / h - .5f)).toInt()) else note = -1 }; say2(Names.PART[n], if (n < 9) Names.DRUM[Params.q(p, n, Q.WAVE).get(p).coerceIn(0, 206)] else if (n < 14) Names.SOUND.getOrNull(Params.q(p, n, Q.SND).get(p) - 1) ?: Names.OSC[Params.q(p, n, Q.OSC).get(p) and 15] else "ACCENT") }
         override fun up(px: Float, py: Float, tap: Boolean) { if (note >= 0) link.off(n, note); note = -1 } }
     inner class Step(val i: Int, x: Float, y: Float, w: Float, h: Float) : Hw(x, y, w, h) { private var note = -1; private var was = false; private var moved = 0f; private val black = i in BLK
         private fun s() = bar * Pattern.u(p, O.LAST) + i
@@ -391,7 +430,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         wd += object : Wg(GX, py0, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { val l = listOf("1", "Plug the FM-1 into this phone, switch it on", "2", "Close other music apps, press INSTALL", "3", "Leave the cable in until it says DONE", "", "Its screen shows UPDATING or stays dark", "", "What is saved on it now can be lost")
             for (i in l.indices step 2) { if (l[i].isNotEmpty()) { d.rect(x + 14, y + 27 + i * 14.5f, 17f, 17f, C.WHITE); d.text(l[i], x + 22.5f, y + 35.7f + i * 14.5f, 12f, C.BG, 1) }; d.text(l[i + 1], x + 40, y + 36 + i * 14.5f, 12.5f, C.CREAM, max = lw - 52) } } }
         wd += object : Wg(x1, py0, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { d.text(fwName.ifEmpty { host.bundled() }, x + 14, y + 34, 17f, C.WHITE, max = rw - 28)
-            val a = fwLine.ifEmpty { if (host.bundled().isEmpty() && fwName.isEmpty()) "NO FIRMWARE IN THIS APP: CHOOSE A FILE" else if (st() != null) "TRIODE IS ON THE FM-1 NOW" else if (host.silent()) "ANOTHER FIRMWARE IS ON THE FM-1 NOW" else "READY" }
+            val a = fwLine.ifEmpty { if (host.bundled().isEmpty() && fwName.isEmpty()) "NO FIRMWARE IN THIS APP: CHOOSE A FILE" else if (st() != null) (if (st()!!.version < 2) "AN OLDER TRIODE IS ON THE FM-1: INSTALL THIS ONE" else "TRIODE IS ON THE FM-1 NOW") else if (host.silent()) "ANOTHER FIRMWARE IS ON THE FM-1 NOW" else "READY" }
             val w = ArrayList<String>(); var s = ""; for (t in a.split(" ")) { if (s.isNotEmpty() && d.width("$s $t", 12f) > rw - 30) { w += s; s = t } else s = if (s.isEmpty()) t else "$s $t" }; w += s; w.take(3).forEachIndexed { i, t -> d.text(t, x + 14, y + 56 + i * 15f, 12f, C.CREAM) }
             val by = y + 101; d.frame(x + 14, by, rw - 28, 18f, C.WHITE, 1.2f); val n = 40; val c = (rw - 34) / n; for (i in 0 until n) if (fwPct * n > i * 100) d.rect(x + 17 + i * c, by + 3, c - 1.6f, 12f, C.WHITE); d.text("$fwPct %", x + rw - 14, y + 34, 15f, C.WHITE, 2) } }
         wd += Btn(x1 + 14, py0 + ph - 72, rw - 28, 34f, { if (fwRun) "LEAVE THE CABLE IN" else if (fwPct == 100) "INSTALL AGAIN" else "INSTALL" }, { fwRun }, 16f, dim = { !fwRun && host.bundled().isEmpty() && fwName.isEmpty() }) { if (!fwRun) host.install() }
@@ -405,14 +444,14 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
             if (eraseK?.down == true && shift && s.playing && page == Page.PANEL) synchronized(link) { Pattern.set(p, part, s.step, false) }
             if (follow && s.playing && !keyboard) bar = (s.step / max(1, Pattern.u(p, O.LAST))).coerceAtMost(7) } else hit *= .9f
         if (bar >= Pattern.u(p, O.LEN)) bar = max(0, Pattern.u(p, O.LEN) - 1)
-        for (i in wd.indices) { val w = wd.getOrNull(i) ?: continue; d.lcd = w.glass; w.draw() }; d.lcd = false; popup?.draw(); d.lcd = false; cv.restore(); if (hit > .02f || t() - msgAt < 9000 || t() - shownAt < 2000 || t() - op2At < 2000 || mode == Mode.STEP || s != null && s.want != s.pat) postInvalidateDelayed(33) }
+        for (i in wd.indices) { val w = wd.getOrNull(i) ?: continue; d.lcd = w.glass; w.draw() }; d.lcd = false; if (page == Page.PANEL) pullLamps(); popup?.draw(); d.lcd = false; cv.restore(); if (hit > .02f || t() - msgAt < 9000 || t() - shownAt < 2000 || t() - op2At < 2000 || mode == Mode.STEP || s != null && s.want != s.pat) postInvalidateDelayed(33) }
     private var partAt = 0L
     private class F(val w: Wg?, var x: Float, var y: Float, val t: Long) { var moved = 0f; var held = false }
     private val fs = HashMap<Int, F>()
     private val holder = object : Runnable { override fun run() { val n = t(); for (f in fs.values) if (!f.held && f.moved < 9 && f.w != null && n - f.t > 480) { f.held = true; if (f.w.hold()) { host.buzz(); f.moved = 999f } }; invalidate(); if (fs.values.any { !it.held }) postDelayed(this, 60) } }
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean { val i = e.actionIndex; val id = e.getPointerId(i)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> { val x = e.getX(i) / u; val y = e.getY(i) / u; val w = if (popup != null) null else wd.lastOrNull { it.has(x, y) }; fs[id] = F(w, x, y, t()); if (w != null) { w.down = true; if (w is Part) partAt = t(); w.press(x, y); removeCallbacks(holder); postDelayed(holder, 60) } }
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> { val x = e.getX(i) / u; val y = e.getY(i) / u; val w = if (popup != null) null else wd.lastOrNull { it.has(x, y) }; val hadPop = popup != null; fs[id] = F(w, x, y, t()); if (w != null) { w.down = true; if (w is Part) partAt = t(); w.press(x, y); removeCallbacks(holder); postDelayed(holder, 60) }; if (!hadPop && !shift && w !is Step) pullAt(x, y, w) }
             MotionEvent.ACTION_MOVE -> for (k in 0 until e.pointerCount) { val f = fs[e.getPointerId(k)] ?: continue; val x = e.getX(k) / u; val y = e.getY(k) / u; val dx = x - f.x; val dy = y - f.y; if (dx == 0f && dy == 0f) continue; f.moved += abs(dx) + abs(dy); f.x = x; f.y = y; if (f.w == null) popup?.drag(dy) else f.w.drag(x, y, dx, dy) }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { val f = fs.remove(id); if (f != null) { val tap = f.moved < 9; if (f.w != null) { f.w.down = false; f.w.up(f.x, f.y, tap); latch(f.w) } else if (tap) popup?.tap(f.x, f.y) } }
             MotionEvent.ACTION_CANCEL -> { for (f in fs.values) { f.w?.down = false; f.w?.up(f.x, f.y, false) }; fs.clear() } }

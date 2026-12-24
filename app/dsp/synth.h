@@ -6,6 +6,7 @@
 #define N2 (2u * CT)
 #define COMB 4096u                       /* the comb's line: 21 Hz at 88.2 kHz */
 #define PCMT 256
+typedef struct { const uint8_t *d; uint32_t i, n, loop; int32_t pred, ix, lp, li; float h[4], f; } tplay_t;     /* a sampled wave: its loop begins again from what the decoder knew there */
 typedef struct {
     float ph[6], hist, prevm;            /* phases; the sample held back for a sync's correction */
     float b1, b2, nz;  /* the noise oscillator's and the formants' states */
@@ -22,6 +23,7 @@ typedef struct {
     uint8_t built, bnh, bleft;           /* what the tables hold: the sound, its harmonics; stages still to make */
     float tab[4][PCMT + 1];              /* four stages of a PCM sound, its harmonics below half the rate */
     dvoice_t dr_v;
+    tplay_t tn[4]; uint8_t tone;
 } sv_t;
 extern const float *eng_ain;             /* audio in, CT samples, or 0 */
 void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int legato);

@@ -3,7 +3,9 @@
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
 alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
-- Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds, each a small synthesizer, none a sample
+- Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds: public-domain recordings and worked-out analog circuits, none of them Korg's
+- 96 whole sounds for the synth parts, a tap each
+- What you touch on the phone is under the FM-1's four knobs at once
 - Five synth parts, sixteen oscillator types, a filter of four types with drive, an EG, a modulation with six targets
 - Three effects of sixteen types, chained if you like
 - TUBE GAIN: two triodes, their curve measured from the original's output
@@ -13,7 +15,7 @@ alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its 
 - The app puts the firmware on the FM-1 by itself, over the same cable
 - MIDI by the original's controller numbers, clock in and out; the sound over USB, to hear or record on the phone
 
-[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md)
+[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md) · [The sounds](docs/SOUNDS.md)
 
 ## Build
 

@@ -19,7 +19,8 @@
 enum { D1, D2, D3, D4, D5, D6A, D6B, D7A, D7B, S1, S2, S3, S4, S5 };
 /* a part's parameters, 0..127 as the original's CC values: a signed one is 64 +- 63 */
 enum { Q_WAVE, Q_PITCH, Q_EGT, Q_PAN, Q_LEVEL, Q_AMPEG, Q_ROLL, Q_SEND, Q_FX, Q_MSPD, Q_MDEP, Q_MTYPE, Q_MDST, Q_MSYNC,
-       Q_OSC, Q_ED1, Q_ED2, Q_TUNE, Q_CUT, Q_EGI, Q_RES, Q_DRV, Q_FTYPE, Q_SWING, Q_ACC, Q_MOT, Q_GLIDE, Q_MUTE, NQ = 32 };
+       Q_OSC, Q_ED1, Q_ED2, Q_TUNE, Q_CUT, Q_EGI, Q_RES, Q_DRV, Q_FTYPE, Q_SWING, Q_ACC, Q_MOT, Q_GLIDE, Q_MUTE,
+       Q_SND, NQ = 32 };
 enum { AE_GATE, AE_EG };
 enum { MT_SAW, MT_SQU, MT_TRI, MT_SH, MT_EG };
 enum { MD_PITCH, MD_ED1, MD_ED2, MD_CUT, MD_AMP, MD_PAN };

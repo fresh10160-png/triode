@@ -4,6 +4,8 @@
 #include "dsp/pat.h"
 #include "dsp/drums.h"
 #include "patterns.h"
+#include "dsp/sounds.h"
+#include "dsp/spk.h"
 #include "fastmath.h"
 
 #define P eng_pat
@@ -13,7 +15,7 @@
 typedef struct { uint32_t magic; struct { uint8_t pat, tr; } s[NSONG][SONGLEN]; } song_t;       /* pat: 255 the end, 0..127; tr: 64 + semitones */
 #define SONG_MAGIC 0x31475354u
 #define SET_MAGIC 0x31525453u
-static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, rsv[3]; } set;
+static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, voice, rsv[2]; } set;
 static song_t song;
 static pat_t P_next PLAT_POOL, orig PLAT_POOL, scratch PLAT_POOL;
 static uint8_t told[sizeof(pat_t)] PLAT_POOL;            /* what the app has */
@@ -37,7 +39,7 @@ static const char *const CHORD_NM[16] = {"Maj", "6", "7", "M7", "7b5", "min", "m
 
 /* -------------------------------------------------------------- parameters --- */
 enum { K_NONE, K_Q = 0x100, K_FX = 0x200, K_G = 0x300 };                             /* + a Q_*, slot * 4 + e, a G_* */
-enum { G_BPM, G_SWING, G_LEN, G_LAST, G_BEAT, G_ROLL, G_SCALE, G_CENTRE, G_CHAIN, G_LPF, G_TUBE, G_SPK, G_CLK, G_VEL, G_SONG, G_REV, G_TRANS, G_NG };
+enum { G_BPM, G_SWING, G_LEN, G_LAST, G_BEAT, G_ROLL, G_SCALE, G_CENTRE, G_CHAIN, G_LPF, G_TUBE, G_SPK, G_CLK, G_VEL, G_SONG, G_REV, G_TRANS, G_VOICE, G_NG };
 typedef struct { const char *nm; uint8_t g; uint16_t k[4]; } page_t;
 enum { G_SCOPE, G_VCF, G_LFO, G_EG, G_FX };
 #define Q(x) (uint16_t)(K_Q + Q_##x)
@@ -45,13 +47,13 @@ enum { G_SCOPE, G_VCF, G_LFO, G_EG, G_FX };
 #define GG(x) (uint16_t)(K_G + G_##x)
 /* a section's pages for a synth part, and for a drum */
 static const page_t PG_SYN[] = {
-    {"PERFORM", G_SCOPE, {Q(CUT), Q(RES), Q(ED1), Q(ED2)}}, {"PERFORM", G_SCOPE, {Q(EGT), Q(EGI), Q(DRV), Q(LEVEL)}},
+    {"PERFORM", G_SCOPE, {Q(SND), Q(CUT), Q(RES), Q(EGT)}}, {"PERFORM", G_SCOPE, {Q(ED1), Q(ED2), Q(EGI), Q(LEVEL)}},
     {"EG", G_EG, {Q(EGT), Q(AMPEG), Q(EGI), Q(GLIDE)}}, {"LEVEL", G_SCOPE, {Q(LEVEL), Q(PAN), Q(ROLL), Q(ACC)}},
     {"MODULATION", G_LFO, {Q(MSPD), Q(MDEP), Q(MTYPE), Q(MDST)}}, {"MODULATION", G_LFO, {Q(MSPD), Q(MSYNC), Q(MOT), 0}},
     {"OSCILLATOR", G_SCOPE, {Q(OSC), Q(WAVE), Q(ED1), Q(ED2)}}, {"FILTER", G_VCF, {Q(CUT), Q(RES), Q(EGI), Q(DRV)}}, {"FILTER", G_VCF, {Q(FTYPE), Q(EGT), Q(TUNE), Q(SWING)}},
 };
 static const page_t PG_DRM[] = {
-    {"PERFORM", G_SCOPE, {Q(PITCH), Q(EGT), Q(PAN), Q(LEVEL)}}, {"PERFORM", G_SCOPE, {Q(WAVE), Q(PITCH), Q(EGT), Q(MDEP)}},
+    {"PERFORM", G_SCOPE, {Q(WAVE), Q(PITCH), Q(EGT), Q(LEVEL)}}, {"PERFORM", G_SCOPE, {Q(PAN), Q(MDEP), Q(SEND), Q(ROLL)}},
     {"EG", G_EG, {Q(EGT), Q(AMPEG), Q(ROLL), Q(LEVEL)}}, {"LEVEL", G_SCOPE, {Q(LEVEL), Q(PAN), Q(ROLL), Q(ACC)}},
     {"MODULATION", G_LFO, {Q(MSPD), Q(MDEP), Q(MTYPE), Q(MDST)}}, {"MODULATION", G_LFO, {Q(MSPD), Q(MSYNC), Q(MOT), 0}},
     {"SOUND", G_SCOPE, {Q(WAVE), Q(PITCH), Q(EGT), Q(AMPEG)}}, {"SOUND", G_SCOPE, {Q(ACC), Q(SWING), Q(MOT), 0}}, {"SOUND", G_SCOPE, {Q(PAN), Q(LEVEL), Q(SEND), Q(FX)}},
@@ -60,17 +62,21 @@ static const page_t PG_ALL[] = {
     {"EFFECT 1", G_FX, {F(0, 0), F(0, 1), F(0, 2), F(0, 3)}}, {"EFFECT 2", G_FX, {F(1, 0), F(1, 1), F(1, 2), F(1, 3)}}, {"EFFECT 3", G_FX, {F(2, 0), F(2, 1), F(2, 2), F(2, 3)}},
     {"ROUTING", G_SCOPE, {Q(SEND), Q(FX), GG(CHAIN), GG(TUBE)}},
     {"PATTERN", G_SCOPE, {GG(BPM), GG(SWING), GG(LEN), GG(LAST)}}, {"PATTERN", G_SCOPE, {GG(BEAT), GG(ROLL), GG(SCALE), GG(CENTRE)}},
-    {"MACHINE", G_SCOPE, {GG(TUBE), GG(LPF), GG(SONG), GG(TRANS)}}, {"SETUP", G_SCOPE, {GG(SPK), GG(CLK), GG(VEL), GG(REV)}},
+    {"MACHINE", G_SCOPE, {GG(TUBE), GG(LPF), GG(SONG), GG(TRANS)}}, {"SETUP", G_SCOPE, {GG(SPK), GG(VOICE), GG(VEL), GG(CLK)}},
     {"ACCENT", G_SCOPE, {Q(LEVEL), Q(MOT), 0, 0}},
 };
 enum { S_HOME, S_ENV, S_LFO, S_EDIT, S_FX, S_GLO, NSEC };
 static const uint8_t SEC_AT[NSEC] = {0, 2, 4, 6, 0, 4}, SEC_N[NSEC] = {2, 2, 2, 3, 4, 4};
+
+static page_t PG_PHONE;                  /* what the phone put under the four knobs: the part of its front last touched */
+static char ph_nm[13];
 
 static struct {
     char msg[2][24];
     uint32_t msg_until, keys, btn, rk_t, held_t;
     uint8_t sec, page[NSEC], steps, arp, bar, redraw, dirty, saving, sel_used, rk, name_at, kedit;
     uint8_t kstep;                       /* a step key held: its step + 1 */
+    uint8_t ph;                          /* the phone's page is up */
     uint8_t lastnote;
     int8_t oct;
     int32_t pat, want, slot, trans;
@@ -212,6 +218,7 @@ static void prm_range(uint32_t k, int32_t *lo, int32_t *hi)
     if ((k & 0xF00u) == K_Q) {
         switch (i) {
         case Q_WAVE: *hi = part < (int)NDR ? 206 : (int32_t)osc_waves(P.q[part < NPT ? part : (uint8_t)S1][Q_OSC]) - 1; break;
+        case Q_SND: *lo = 1; *hi = (int32_t)NSOUND; break;
         case Q_PITCH: case Q_PAN: case Q_MDEP: case Q_EGI: case Q_TUNE: *lo = 1; break;
         case Q_AMPEG: case Q_ROLL: case Q_SEND: case Q_MSYNC: case Q_SWING: case Q_ACC: *hi = 1; break;
         case Q_FX: case Q_MOT: *hi = 2; break;
@@ -235,7 +242,7 @@ static void prm_range(uint32_t k, int32_t *lo, int32_t *hi)
         case G_SCALE: *hi = 30; break;
         case G_CENTRE: *lo = 12; *hi = 115; break;
         case G_LPF: case G_CLK: case G_REV: *hi = 1; break;
-        case G_SPK: *hi = 2; break;
+        case G_SPK: case G_VOICE: *hi = 2; break;
         case G_SONG: *hi = (int32_t)NSONG; break;
         case G_TRANS: *lo = -24; *hi = 24; break;
         default: break;
@@ -263,6 +270,7 @@ static int32_t prm_get(const pat_t *p, uint32_t k)
     case G_VEL: return set.vel;
     case G_SONG: return ui.song;
     case G_REV: return set.arp_rev;
+    case G_VOICE: return set.voice;
     default: return ui.trans;
     }
 }
@@ -283,9 +291,20 @@ static void transpose(int32_t d)         /* every synth part's notes */
     for (i = 0; i < NSY; i++) for (k = 0; k < NSTEP; k++) if (P.note[i][k]) P.note[i][k] = (uint8_t)clamp(P.note[i][k] + d, 1, 127);
 }
 static void set_store(void);
+static void sound_set(uint32_t p, uint32_t n)                    /* a whole sound into a synth part; it stays as loud beside the others as the last one */
+{
+    uint32_t i, was = P.q[p][Q_SND], lv = P.q[p][Q_LEVEL];
+    const uint32_t L = sizeof SOUND_Q - 1u;
+    if (p < NDR || p >= NPT || n < 1u || n > NSOUND) return;
+    for (i = 0; i < L; i++) eng_set(p, SOUND_Q[i], SOUND[n - 1u].v[i]);
+    if (was >= 1u && was <= NSOUND) lv = lv * SOUND[n - 1u].v[L] / (SOUND[was - 1u].v[L] ? SOUND[was - 1u].v[L] : 1u); else lv = SOUND[n - 1u].v[L] * 3u / 4u;
+    eng_set(p, Q_LEVEL, lv > 127u ? 127u : lv < 12u ? 12u : lv);
+    P.q[p][Q_SND] = (uint8_t)n;
+}
 static void prm_set(uint32_t k, int32_t v)
 {
     uint32_t i = k & 0xFFu;
+    if (k == Q(SND)) { sound_set(part, (uint32_t)v); ui.dirty = 1; return; }
     if ((k & 0xF00u) == K_Q) {
         if (i == Q_OSC && part >= NDR && part < NPT) {
             eng_osc_defaults(part, (uint32_t)v);
@@ -313,6 +332,7 @@ static void prm_set(uint32_t k, int32_t v)
     case G_CLK: set.sync_out = (uint8_t)v; set_store(); break;
     case G_VEL: set.vel = (uint8_t)v; set_store(); break;
     case G_REV: set.arp_rev = (uint8_t)v; set_store(); break;
+    case G_VOICE: set.voice = (uint8_t)v; set_store(); break;
     case G_SONG: ui.song = (uint8_t)v; ui.songpos = 0; if (v) song_go(1); break;
     case G_TRANS: transpose(v - ui.trans); ui.trans = v; break;
     default: break;
@@ -337,6 +357,7 @@ static void prm_text(uint32_t k, int32_t v, char *b)
     if ((k & 0xF00u) == K_Q) {
         switch (i) {
         case Q_WAVE: if (part < NDR) cat(b, DRUM_NAME[v < 207 ? v : 0]); else osc_wave_name(P.q[part][Q_OSC], (uint32_t)v, b); break;
+        case Q_SND: cat(b, v >= 1 && v <= (int32_t)NSOUND ? SOUND[v - 1].name : "---"); break;
         case Q_PITCH: case Q_MDEP: case Q_EGI: sgn(v - 64, b); break;
         case Q_TUNE: sgn((v - 64) * 50 / 63, b); break;
         case Q_PAN: if (v == 64) cat(b, "C"); else { b[0] = v < 64 ? 'L' : 'R'; itoa_(v < 64 ? 64 - v : v - 64, b + 1); } break;
@@ -373,6 +394,7 @@ static void prm_text(uint32_t k, int32_t v, char *b)
     case G_CHAIN: cat(b, CH[v & 3]); break;
     case G_LPF: cat(b, v ? "12 dB" : "24 dB"); break;
     case G_SPK: cat(b, SP[v]); break;
+    case G_VOICE: cat(b, v == 1 ? "SPEAKER" : v == 2 ? "FLAT" : "AUTO"); break;
     case G_CLK: cat(b, ON[v & 1]); break;
     case G_VEL: if (v) itoa_(v, b); else cat(b, "TOUCH"); break;
     case G_SONG: if (v) itoa_(v, b); else cat(b, "OFF"); break;
@@ -384,9 +406,10 @@ static void prm_text(uint32_t k, int32_t v, char *b)
 static const char *prm_name(uint32_t k)
 {
     static const char *const N[NQ] = {"WAVE", "PITCH", "EG TIME", "PAN", "LEVEL", "AMP EG", "ROLL", "FX SEND", "FX SEL", "SPEED", "DEPTH", "TYPE", "DEST", "BPM SYNC", "OSC TYPE", "", "", "TUNE",
-                                      "CUTOFF", "EG INT", "RESO", "DRIVE", "FILTER", "SWING", "ACCENT", "MOTION", "GLIDE", "MUTE", "", "", "", ""};
-    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS"};
+                                      "CUTOFF", "EG INT", "RESO", "DRIVE", "FILTER", "SWING", "ACCENT", "MOTION", "GLIDE", "MUTE", "SOUND", "", "", ""};
+    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS", "VOICED"};
     uint32_t i = k & 0xFFu;
+    if (k == Q(WAVE) && part < NDR) return "SOUND";
     if ((k & 0xF00u) == K_Q) { if (i == Q_ED1 || i == Q_ED2) return ED_NM[P.q[part][Q_OSC] & 15u][i == Q_ED2]; return N[i & 31u]; }
     if ((k & 0xF00u) == K_FX) return (i & 3u) == 0 ? "TYPE" : (i & 3u) == 3u ? "MOTION" : FXE[P.fx[i >> 2].type & 15u][(i & 3u) - 1u];
     return i < G_NG ? G[i] : "";
@@ -394,6 +417,7 @@ static const char *prm_name(uint32_t k)
 static const page_t *page_now(void)
 {
     const page_t *t = part >= NDR ? PG_SYN : PG_DRM;
+    if (ui.ph) return &PG_PHONE;
     if (ui.sec >= S_FX) return &PG_ALL[SEC_AT[ui.sec] + ui.page[ui.sec]];
     if (part >= NPT) return &PG_ALL[8];
     return &t[SEC_AT[ui.sec] + ui.page[ui.sec]];
@@ -409,7 +433,7 @@ static void prm_turn(uint32_t n, int32_t e, int fast)
     v = prm_get(&P, k);
     if (k == GG(BPM)) e *= fast ? 1 : 10;
     else if (hi - lo > 40) e *= fast ? 1 : 2;
-    if (k == Q(WAVE) || k == GG(SCALE)) e = fast ? e * 10 : e / 2 ? e / 2 : e;
+    if (k == Q(WAVE) || k == GG(SCALE) || k == Q(SND)) e = fast ? e * 10 : e / 2 ? e / 2 : e;
     if (hi - lo <= 16) e = e > 0 ? 1 : -1;
     v = clamp(v + e, lo, hi);
     if (v != prm_get(&P, k)) prm_set(k, v);
@@ -447,7 +471,7 @@ static int sysex_take(void)
 /* ------------------------------------------------------------------- phone --- */
 static uint32_t phone, ph_sync;          /* the USB session it said hello in; the bytes of a whole pattern sent */
 static uint8_t ph_ack, ph_acked, ph_saved, spk_quiet, ph_arp;
-#define PH_VER 1u
+#define PH_VER 2u
 static int ph_on(void) { return phone && phone == plat_usb_session(); }
 static uint32_t ph_head(uint8_t *f, uint8_t cmd) { f[0] = 0xF0; f[1] = 0x7D; f[2] = 0x54; f[3] = 0x52; f[4] = cmd; return 5; }
 static int ph_send(uint8_t *f, uint32_t n) { f[n++] = 0xF7; return plat_sysex_room() >= n + 8u && plat_sysex_send(f, n) == 0; }
@@ -579,6 +603,14 @@ static void phone_in(const uint8_t *p, uint32_t n)
         }
         break;
     case 0x19: if (v < 16u && v != part) { part = (uint8_t)v; ui.redraw = 1; } break;
+    case 0x1A:                           /* what was touched on the phone's front: its title, then four places in the pattern for the four knobs */
+        if (n < 21u) break;
+        for (i = 0; i < 12u; i++) ph_nm[i] = p[1u + i] >= 32u && p[1u + i] < 127u ? (char)p[1u + i] : ' ';
+        for (i = 12; i && ph_nm[i - 1u] == ' '; i--) { }
+        ph_nm[i] = 0;
+        for (i = 0; i < 4u; i++) { v = p[13u + 2u * i] << 7 | p[14u + 2u * i]; PG_PHONE.k[i] = (uint16_t)(v == 0x3FFEu ? GG(TUBE) : v == 0x3FFFu ? 0u : prm_at(v)); }
+        PG_PHONE.nm = ph_nm; PG_PHONE.g = G_SCOPE; ui.ph = 1; ui.saving = 0; led.k = 0; ui.msg_until = 0;
+        break;
     case 0x1D: if (ui.song) break; pat_ask(ui.pat); break;       /* as it was saved */
     case 0x1E: ph_sync = 0; break;
     case 0x20: if (n > 3u) { eng_trig(v, p[2], p[3] ? p[3] : 1u); if (v >= NDR) ui.lastnote = p[2]; } break;
@@ -658,24 +690,34 @@ static void midi_in(void)
     }
     if (eng_ext() && !eng_playing() && frames - quiet > 88200u) eng_clock(0, 0);
 }
+static inline float top(float x)          /* no hard edge: from 0.8 up it leans in, 1.05 at most */
+{
+    float a = fm_fabsf(x), u;
+    if (a <= 0.8f) return x;
+    u = (a - 0.8f) * 4.0f; a = 0.8f + 0.25f * u / (1.0f + u);
+    return x < 0.0f ? -a : a;
+}
 static int32_t cap[2u * APP_BLOCK];
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n) { (void)lr; (void)n; return cap; }
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float l[APP_BLOCK], r[APP_BLOCK], ck, gain;
     static uint8_t was;
+    int vo;
     uint32_t i, on = (uint32_t)eng_playing();
     float want = (float)master_q12 * (1.0f / 4096.0f) * 7600000.0f, full = 7600000.0f, dg;
     midi_in();
     eng_render(l, r, n);
     frames += n;
+    vo = !spk_quiet && (set.voice == 1u || (set.voice == 0u && plat_headphones() != 1));
     dg = (want - gain) * (1.0f / (float)n);
     for (i = 0; i < n; i++) {
-        float a = fm_clampf(l[i], -1.08f, 1.08f), b = fm_clampf(r[i], -1.08f, 1.08f);
-        gain += dg;
-        cap[2u * i] = (int32_t)(a * full); cap[2u * i + 1u] = (int32_t)(b * full);  /* the cable gets the sound even while the speaker rests */
-        lr[2u * i] = spk_quiet ? 0 : (int32_t)(a * gain); lr[2u * i + 1u] = spk_quiet ? 0 : (int32_t)(b * gain);
+        float a = top(l[i]), b = top(r[i]);
+        cap[2u * i] = (int32_t)(a * full); cap[2u * i + 1u] = (int32_t)(b * full);  /* the cable gets the sound even while the speaker rests, and never the speaker's voicing */
+        l[i] = a; r[i] = b;
     }
+    spk_run(l, r, n, vo);
+    for (i = 0; i < n; i++) { gain += dg; lr[2u * i] = spk_quiet ? 0 : (int32_t)(l[i] * gain); lr[2u * i + 1u] = spk_quiet ? 0 : (int32_t)(r[i] * gain); }
     if (set.sync_out && !eng_ext()) {
         if (on != was) { plat_midi_send(0x0Fu | (on ? 0xFAu : 0xFCu) << 8, TO_USB); ck = 0; }
         ck += (float)n * (float)P.bpm10 * (24.0f / (10.0f * 60.0f * 44100.0f));
@@ -689,7 +731,7 @@ void app_panic(void) { eng_play(0); eng_reset(); }
 static int cpu2_go(void (*fn)(uint32_t), uint32_t a) { return plat_cpu2_run(fn, a); }
 static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
 static void set_store(void) { (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
-static void part_to(uint32_t p) { part = (uint8_t)(p & 15u); app_say("PART", PART_NM[part]); }
+static void part_to(uint32_t p) { if (ui.ph && (part < NDR) != ((p & 15u) < NDR)) ui.ph = 0; part = (uint8_t)(p & 15u); app_say("PART", PART_NM[part]); }
 static uint8_t *trig_row(void) { return part < NDR ? P.trig[part] : part >= NPT ? P.trig[9u + part - NPT] : 0; }
 static int step_on(uint32_t s) { uint8_t *t = trig_row(); return t ? t[s >> 3] >> (s & 7u) & 1 : P.note[part - NDR][s] != 0; }
 static void step_flip(uint32_t s)
@@ -714,7 +756,8 @@ static void step_turn(uint32_t k, int32_t e)                     /* a step held,
 }
 static void section(uint32_t s)
 {
-    if (ui.sec == s) ui.page[s] = (uint8_t)((ui.page[s] + 1u) % SEC_N[s]);
+    if (ui.ph) ui.ph = 0;                /* back to its own pages, where they were */
+    else if (ui.sec == s) ui.page[s] = (uint8_t)((ui.page[s] + 1u) % SEC_N[s]);
     ui.sec = (uint8_t)s;
     ui.redraw = 1;
 }
@@ -792,7 +835,7 @@ static void key(uint32_t k, int down)
         uint32_t v = set.vel ? set.vel : touch_vel(k), p = part;
         int32_t n = 41 + (int32_t)k + 12 * ui.oct;
         if (!v) v = 1;
-        if (p < NDR || p >= NPT) { if (w >= NDR) return; p = w; n = 60; part = (uint8_t)w; }
+        if (p < NDR || p >= NPT) { if (w >= NDR) return; p = w; n = 60; if (ui.ph && part >= NPT) ui.ph = 0; part = (uint8_t)w; }
         n = clamp(n, 1, 127);
         ui.kpart[k] = (uint8_t)p; ui.knote[k] = (uint8_t)n; ui.kon[k] = 1;
         eng_trig(p, (uint32_t)n, v);
@@ -833,7 +876,7 @@ static void lights(uint32_t btn)
         for (i = 0; i < NKEYS; i++) if (ui.kon[i]) k |= 1u << i;
         if (part < NDR) for (i = 0; i < NDR; i++) { if (lv >> i & 1u) k |= 1u << WK[i]; else dk |= 1u << WK[i]; }
     }
-    b |= 1u << SB[ui.sec];
+    if (!ui.ph) b |= 1u << SB[ui.sec];
     if (ui.steps) b |= 1u << B_SEQ;
     if (ui.arp) b |= 1u << B_ARP;
     if (ui.dirty || ui.saving) b |= 1u << B_SAVE;

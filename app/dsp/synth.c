@@ -130,12 +130,66 @@ static void pcm_build(sv_t *v, uint32_t wave, float hz)          /* two stages n
     pcm_stage(v, 0); pcm_stage(v, 1);
     v->bleft = 12;
 }
+/* the waves that are recordings (tools/samples/tones.py); the others are sets of harmonics */
+static uint32_t tone_of(uint32_t wave)
+{
+    static const uint8_t T[72] = {[0] = TN_PIA + 1, [1] = TN_EPN + 1, [2] = TN_CLV + 1, [5] = TN_MAR + 1, [8] = TN_FLU + 1, [9] = TN_SAX + 1, [10] = TN_SAX + 1,
+        [11] = TN_BRS + 1, [12] = TN_MUT + 1, [13] = TN_BRS + 1, [14] = TN_CHO + 1, [15] = TN_CHO + 1, [18] = TN_STR + 1, [19] = TN_PIZ + 1, [21] = TN_AGT + 1,
+        [22] = TN_FGT + 1, [23] = TN_FGT + 1, [25] = TN_ABS + 1, [26] = TN_EBS + 1, [28] = TN_EBS + 1, [55] = TN_ORH + 1, [59] = TN_RV1 + 1, [62] = TN_RV2 + 1,
+        [65] = TN_PIA + 1, [67] = TN_EPN + 1, [69] = TN_STR + 1, [70] = TN_AGT + 1};
+    return wave < 72u ? T[wave] : 0u;
+}
+static float tone_next(tplay_t *s)
+{
+    uint32_t c;
+    int32_t st, d;
+    if (s->i >= s->n) {
+        if (s->loop >= s->n) return 0.0f;
+        s->i = s->loop; s->pred = s->lp; s->ix = s->li;
+    } else if (s->i == s->loop) { s->lp = s->pred; s->li = s->ix; }
+    c = s->d[s->i >> 1] >> ((s->i & 1u) << 2) & 15u;
+    s->i++;
+    st = IMA_S[s->ix];
+    d = st >> 3;
+    if (c & 1u) d += st >> 2;
+    if (c & 2u) d += st >> 1;
+    if (c & 4u) d += st;
+    s->pred += c & 8u ? -d : d;
+    if (s->pred > 32767) s->pred = 32767; else if (s->pred < -32768) s->pred = -32768;
+    s->ix += IMA_I[c & 7u];
+    if (s->ix < 0) s->ix = 0; else if (s->ix > 88) s->ix = 88;
+    return (float)s->pred * (1.0f / 32768.0f);
+}
+static void tone_run(sv_t *v, float *x, float d)
+{
+    const tone_t *m = &TONE[v->tone - 1u];
+    const pcm_t *s = &PCM[v->pcm_n];
+    float t[CT], a = 1.0f, g = v->chn > 1u ? 0.5f : 0.95f, base = d * FS2 * (1.0f / 440.0f) * fm_exp2f((69.0f - m->root) * (1.0f / 12.0f)) * m->rate * (1.0f / SR);
+    float at = m->loop < 65535u ? (float)m->loop / m->rate : 1.0f;
+    uint32_t i, c;
+    if (!s->sus && v->pt > at) a = fm_exp2f(-(v->pt - at) * (float)s->decay * 0.3f);
+    for (i = 0; i < CT; i++) t[i] = 0.0f;
+    for (c = 0; c < v->chn; c++) {
+        tplay_t *q = &v->tn[c];
+        float inc = base * (v->ch[c] ? ratio((float)v->ch[c]) : 1.0f), f = q->f, h0 = q->h[0], h1 = q->h[1], h2 = q->h[2], h3 = q->h[3];
+        if (inc > 8.0f) inc = 8.0f;
+        for (i = 0; i < CT; i++) {
+            float c1 = 0.5f * (h2 - h0), c2 = h0 - 2.5f * h1 + 2.0f * h2 - 0.5f * h3, c3 = 0.5f * (h3 - h0) + 1.5f * (h1 - h2);
+            t[i] += (((c3 * f + c2) * f + c1) * f + h1) * g;
+            f += inc;
+            while (f >= 1.0f) { f -= 1.0f; h0 = h1; h1 = h2; h2 = h3; h3 = tone_next(q); }
+        }
+        q->f = f; q->h[0] = h0; q->h[1] = h1; q->h[2] = h2; q->h[3] = h3;
+    }
+    for (i = 0; i < CT; i++) { float y = t[i] * a; x[2u * i] = 0.5f * (v->hist + y); x[2u * i + 1u] = y; v->hist = y; }
+    v->pt += (float)CT / SR;
+}
 static void pcm_start(sv_t *v, uint32_t wave, float note)
 {
     int n = (int)(note + 0.5f);
     v->pt = 0.0f; v->pw = 1.0f; v->pcm_n = wave;
     v->chn = 1; v->ch[0] = 0;
-    v->dr_v.on = 0;
+    v->dr_v.on = 0; v->tone = 0;
     if (wave >= 72u) {                   /* the drums across the keys, from C2 */
         static const uint8_t LO[5] = {0, 41, 94, 137, 207};
         int lo = LO[wave - 72u], c = LO[wave - 71u] - lo, k = n - 36;
@@ -148,6 +202,17 @@ static void pcm_start(sv_t *v, uint32_t wave, float note)
         int i;
         for (i = 0; i < 4; i++) v->ch[i] = (int8_t)c[i];
         v->chn = 4;
+    }
+    v->tone = (uint8_t)tone_of(wave);
+    if (v->tone) {
+        const tone_t *m = &TONE[v->tone - 1u];
+        uint32_t c, j;
+        for (c = 0; c < v->chn; c++) {
+            tplay_t *q = &v->tn[c];
+            q->d = SMP_DATA + m->at; q->i = 0; q->n = m->n; q->loop = m->loop; q->pred = 0; q->ix = m->ix; q->f = 0.0f;
+            q->h[0] = 0.0f; for (j = 1; j < 4u; j++) q->h[j] = tone_next(q);
+        }
+        return;
     }
     pcm_build(v, wave, 440.0f * fm_exp2f((note - 69.0f + (float)v->ch[v->chn - 1]) * (1.0f / 12.0f)));
 }
@@ -162,6 +227,7 @@ static void pcm_run(sv_t *v, float *x, float d)
         for (i = 0; i < CT; i++) { x[2u * i] = 0.5f * (v->hist + t[i]); x[2u * i + 1u] = t[i]; v->hist = t[i]; }
         return;
     }
+    if (v->tone) { tone_run(v, x, d); return; }
     {
         const pcm_t *s = &PCM[v->pcm_n];
         if (v->bleft) { v->bleft--; if (v->bleft == 6u) pcm_stage(v, 2); if (v->bleft == 0u) pcm_stage(v, 3); }

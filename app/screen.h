@@ -116,8 +116,8 @@ static void draw_top(void)
         for (i = 8; i && u[i - 1] == ' '; i--) { }
         u[i] = 0; cat(a, u);
         cat(b, PART_SH[part]); cat(b, " ");
-        if (ui.sec == S_FX && ui.page[S_FX] < 3u) { b[0] = 'F'; b[1] = 'X'; b[2] = (char)('1' + ui.page[S_FX]); b[3] = ' '; b[4] = 0; cat(b, FX_NM[P.fx[ui.page[S_FX]].type]); }
-        else if (part < NDR) cat(b, DRUM_NAME[P.q[part][Q_WAVE]]); else if (part < NPT) cat(b, OSC_NM[P.q[part][Q_OSC]]); else cat(b, "ACCENT");
+        if (!ui.ph && ui.sec == S_FX && ui.page[S_FX] < 3u) { b[0] = 'F'; b[1] = 'X'; b[2] = (char)('1' + ui.page[S_FX]); b[3] = ' '; b[4] = 0; cat(b, FX_NM[P.fx[ui.page[S_FX]].type]); }
+        else if (part < NDR) cat(b, DRUM_NAME[P.q[part][Q_WAVE]]); else if (part < NPT) cat(b, P.q[part][Q_SND] && P.q[part][Q_SND] <= NSOUND ? SOUND[P.q[part][Q_SND] - 1u].name : OSC_NM[P.q[part][Q_OSC]]); else cat(b, "ACCENT");
     }
     cv_begin(240, 100, COL_BLACK);
     cv_rect(0, 0, 240, 1, COL_BLUE_HI); cv_rect(0, 0, 1, 100, COL_BLUE_HI); cv_rect(0, 98, 240, 2, COL_BLUE_LO);
@@ -126,6 +126,7 @@ static void draw_top(void)
     /* the page, what runs, the tempo */
     b[0] = 0;
     if (ui.steps && ui.kstep) { cat(b, "STEP "); itoa_(ui.kstep, u); cat(b, u); }
+    else if (ui.ph) cat(b, ph_nm);
     else if (ui.sec == S_GLO && ui.page[S_GLO] == 3u) { cat(b, "LOAD "); itoa_((int32_t)plat_cpu_pct(), u); cat(b, u); cat(b, "%"); }
     else if (part < NPT || ui.sec >= S_FX) { cat(b, pg->nm); if (ui.sec != S_FX || ui.page[S_FX] == 3u) { cat(b, " "); itoa_(ui.page[ui.sec] + 1, u); cat(b, u); cat(b, "/"); itoa_(n, u); cat(b, u); } }
     else cat(b, "ACCENT");
@@ -165,7 +166,7 @@ static void draw_params(void)
     for (k = 0; k < 4u; k++) {
         int32_t cx = (int32_t)k * 60 + 30, v, lo, hi;
         uint32_t q = page_now()->k[k], i = q & 0xFFu, kind = q & 0xF00u;
-        int mid, inv = kind == K_Q && (i == Q_OSC || i == Q_ED1 || i == Q_ED2 || i == Q_CUT || i == Q_EGI || i == Q_RES || i == Q_DRV || i == Q_FTYPE);
+        int mid, inv = kind == K_Q && (i == Q_OSC || i == Q_SND || i == Q_ED1 || i == Q_ED2 || i == Q_CUT || i == Q_EGI || i == Q_RES || i == Q_DRV || i == Q_FTYPE);
         const char *nm;
         if (ui.steps && ui.kstep && part >= NDR && part < NPT) {
             uint32_t s = ui.kstep - 1u;
