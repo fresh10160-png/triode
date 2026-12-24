@@ -125,12 +125,12 @@ static void pat_name(int32_t n, char *b)
     itoa_(n, t); cat(b, t);
 }
 static uint32_t sum32(const uint8_t *p, uint32_t n) { uint32_t s = 0x811C9DC5u; while (n--) s = (s ^ *p++) * 16777619u; return s; }
-/* a user pattern: "TRDP", its packed length, a sum, the bytes */
+/* a user pattern: "TRDQ" ("TRDP" before 0.4, elsewhere in the flash), its packed length, a sum, the bytes */
 static uint32_t user_len(uint32_t s)
 {
-    const uint8_t *d = plat_data(USER_AT + s * 4096u);
+    const uint8_t *d = plat_data(USER_AT(s));
     uint32_t n, c;
-    if (!d || d[0] != 'T' || d[1] != 'R' || d[2] != 'D' || d[3] != 'P') return 0;
+    if (!d || d[0] != 'T' || d[1] != 'R' || d[2] != 'D' || d[3] != 'Q') return 0;
     n = (uint32_t)d[4] | (uint32_t)d[5] << 8;
     c = (uint32_t)d[8] | (uint32_t)d[9] << 8 | (uint32_t)d[10] << 16 | (uint32_t)d[11] << 24;
     return n && n <= 4084u && sum32(d + 12, n) == c ? n : 0;
@@ -139,7 +139,7 @@ static int pat_read(int32_t n, pat_t *p)
 {
     uint32_t k;
     if (n < (int32_t)NFACT) return pat_unpack(FACT_DATA + FACT[n], FACT[n + 1] - FACT[n], p);
-    if ((k = user_len((uint32_t)n - NFACT)) != 0) { pat_unpack(plat_data(USER_AT + ((uint32_t)n - NFACT) * 4096u) + 12, k, p); eng_sane(p); return 0; }
+    if ((k = user_len((uint32_t)n - NFACT)) != 0) { pat_unpack(plat_data(USER_AT((uint32_t)n - NFACT)) + 12, k, p); eng_sane(p); return 0; }
     eng_defaults(p);
     return -1;
 }
@@ -173,14 +173,14 @@ static void pat_ask(int32_t n)           /* at the pattern's end, or now when no
 static uint8_t secbuf[4096] PLAT_POOL;
 static int pat_save(uint32_t s)
 {
-    uint32_t sec = USER_AT + s * 4096u, i, n, c;
+    uint32_t sec = USER_AT(s), i, n, c;
     scratch = P;
     pat_trim(&scratch);
     for (i = 0; i < 4096u; i++) secbuf[i] = 0xFF;
     n = pat_pack(&scratch, secbuf + 12, 4084u);
     if (!n) return -2;
     c = sum32(secbuf + 12, n);
-    secbuf[0] = 'T'; secbuf[1] = 'R'; secbuf[2] = 'D'; secbuf[3] = 'P'; secbuf[4] = (uint8_t)n; secbuf[5] = (uint8_t)(n >> 8); secbuf[6] = secbuf[7] = 0;
+    secbuf[0] = 'T'; secbuf[1] = 'R'; secbuf[2] = 'D'; secbuf[3] = 'Q'; secbuf[4] = (uint8_t)n; secbuf[5] = (uint8_t)(n >> 8); secbuf[6] = secbuf[7] = 0;
     for (i = 0; i < 4u; i++) secbuf[8u + i] = (uint8_t)(c >> (8u * i));
     if (plat_data_erase(sec)) return -1;
     for (i = 0; i < n + 12u; i += 256u) if (plat_data_write(sec + i, secbuf + i, 256u)) return -1;
@@ -714,7 +714,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for (i = 0; i < n; i++) {
         float a = top(l[i]), b = top(r[i]);
         cap[2u * i] = (int32_t)(a * full); cap[2u * i + 1u] = (int32_t)(b * full);  /* the cable gets the sound even while the speaker rests, and never the speaker's voicing */
-        l[i] = a; r[i] = b;
+        if (!vo) { l[i] = a; r[i] = b; }  /* the speaker's limiter takes the peaks as they are */
     }
     spk_run(l, r, n, vo);
     for (i = 0; i < n; i++) { gain += dg; lr[2u * i] = spk_quiet ? 0 : (int32_t)(l[i] * gain); lr[2u * i + 1u] = spk_quiet ? 0 : (int32_t)(r[i] * gain); }

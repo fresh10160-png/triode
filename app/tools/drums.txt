@@ -1,207 +1,207 @@
-BD-Dark	kdark -1 107 - 0 127 0 127 1 116
-BD-99 1	k99l 19 127 kzum 4 68 66 124 0 80
-BD-99 2	k99l 15 127 kzum -12 127 51 94 0 82
-BD-Syn1	k99 -17 127 kzum 12 127 100 119 57 77
-BD-Syn2	k99 -10 127 kzum 0 127 83 125 1 91
-BD-Syn3	k99 -11 127 kzum 3 127 100 123 1 89
-BD-Syn4	khaus -20 127 kzum -5 76 94 94 1 106
-BD-Syn5	k99 7 127 kzum 7 122 62 95 1 98
-BD-Syn6	kfm -16 127 - 0 127 0 117 45 61
-BD-Syn7	kfm 6 127 - 0 127 0 94 35 64
-BD-Syn8	kzap -20 127 kzum 22 108 72 94 0 70
-BD-Syn9	kzap -20 127 kzum 22 127 54 95 0 71
-BD-Syn10	khaus -20 124 kada -9 127 71 127 1 104
-BD-Dist1	kdst 3 127 kzum 14 127 81 96 0 61
-BD-Dist2	kgab -20 122 kzum -4 127 55 126 0 79
-BD-Dist3	kdst 9 127 - 0 127 0 118 34 63
-BD-Dist4	kdst 3 113 - 0 127 0 125 0 75
-BD-Dist5	kgab -20 127 - 0 127 0 127 0 81
-BD-Dist6	kgab -20 127 - 0 127 0 94 0 81
-BD-Dist7	kdst 15 127 kada 0 112 73 124 42 62
-BD-Squas	kdark -3 127 kzum 4 115 91 94 1 93
-BD-88 1	k88 3 127 kada 4 84 80 127 0 60
-BD-88 2	k88 -11 127 - 0 127 0 97 1 116
-BD-Digi	ktek -2 94 kada 3 106 69 127 43 100
-BD-DDD1	ktek -18 72 kada 19 108 77 127 1 115
-BD-DDD2	kheavy 0 88 kada 0 127 100 123 1 92
-BD-Lynn	kheavy 2 68 kada 5 127 85 121 1 96
-BD-Dry1	kheavy 4 110 kada -1 127 67 94 1 133
-BD-Dry2	kheavy -14 87 kada -11 127 86 114 2 94
-BD-Dry3	kheavy -1 83 - 0 127 0 94 1 128
-BD-Dry4	krock 7 109 kzum -12 77 66 114 0 100
-BD-Soft	kmar 6 121 kada 0 127 59 127 1 104
-BD-Hip	ksq -15 126 - 0 127 0 117 1 113
-BD-R&B	kfat 9 127 - 0 127 0 94 0 104
-BD-Jazz	kmar -18 108 kada -6 127 93 120 0 65
-BD-Break	kmar 3 127 kada 1 127 79 127 2 98
-BD-Ambi	kdark 14 111 kzum 11 69 80 127 1 95
-BD-Def	k99 1 127 rm88 -3 63 99 121 29 79
-BD-D&B1	kdst 1 110 kzum 13 127 100 123 5 82
-BD-D&B2	kmar 20 127 kzum 8 127 33 118 1 117
-BigBreak	kdry -19 127 - 0 127 0 94 1 116
-SD-99 1	s99 3 86 s88n -24 90 56 127 1 104
-SD-99 2	s99n 10 127 - 0 127 0 94 80 51
-SD-99 3	s99 5 127 hnz -8 127 100 117 80 41
-SD-99 4	s99n -2 127 - 0 127 0 127 80 47
-SD-99 5	s99n 3 127 tsim 2 127 35 127 32 79
-SD-88 1	s88n 9 93 hnz -22 105 78 118 45 71
-SD-88 2	s88 13 80 c99 23 127 100 127 0 59
-SD-88 3	s88 9 75 c99 22 104 85 119 0 72
-SD-Syn1	selec 6 89 hnz -11 101 100 127 1 82
-SD-Syn2	selec -14 44 hnz -11 127 100 127 2 88
-SD-77	s88 -6 105 s88n 9 127 76 120 43 84
-SD-Lynn	shard -2 51 s88n -1 125 100 127 55 65
-SD-Disco	sgen -10 80 hnz -13 127 58 94 0 130
-SD-Dry1	sdry1 1 97 tsim -15 52 74 94 2 117
-SD-Dry2	sdry1 0 77 tsim -16 43 50 123 1 127
-SD-Dry3	sdry2 2 78 s88n 2 127 60 119 0 116
-SD-Dry4	shard 7 102 - 0 127 0 95 5 121
-SD-Dry5	sgen 6 88 s88n 9 127 65 122 0 98
-SD-Dry6	sdry2 -6 103 s88n -1 127 83 127 0 74
-SD-Ambi1	sdub -2 82 s88n -1 127 100 125 44 63
-SD-Ambi2	szome -1 127 tsim 1 91 49 121 49 65
-SD-Ambi3	sdolf 14 98 c99 -15 97 88 127 5 87
-SD-Picl1	spic -9 127 tsim 10 78 40 94 0 133
-SD-Picl2	spic -11 127 - 0 127 0 94 0 114
-SD-Picl3	shard 14 124 - 0 127 0 94 1 125
-SD-Bras1	sdry2 2 101 s88n 2 123 100 99 0 70
-SD-Bras2	sdry2 -5 80 s88n -11 60 97 127 2 94
-SD-Crckl	scrk -20 105 s88n 9 127 77 95 1 94
-SD-Brk1	sdry2 -18 127 s88n -6 127 92 94 2 97
-SD-Brk2	scrk 0 97 tsim -20 53 60 94 1 144
-SD-Brk3	sdry2 -14 96 hnz -14 127 69 126 1 107
-SD-Brk4	sdry2 -4 122 c99 4 127 80 127 1 92
-SD-D&B	sdry1 2 127 s88n -24 127 52 94 1 112
-SD-Clap1	c99 0 103 s99t 6 127 38 94 0 145
-SD-Clap2	c99 7 123 sdry1 -4 62 21 94 0 144
-SD-R&B1	selh -3 127 tsim 0 88 54 127 0 96
-SD-R&B2	selec -1 116 s88n 8 127 100 113 33 64
-SD-R&B3	csnp -3 46 s88n 0 81 97 94 80 65
-SD-R&B4	sdub -10 71 c99 -3 85 68 119 0 110
-SD-R&B5	sgen 2 44 c99 -15 51 100 127 0 88
-RM-Ambi1	rmx 6 86 - 0 127 0 127 1 100
-RM-Ambi2	rmx -3 67 - 0 127 0 127 0 115
-RM-Dry	rmx -2 81 - 0 127 0 127 0 106
-RM-DDD	rmx -5 127 - 0 127 0 127 0 88
-RM-Lynn	rmx 0 67 - 0 127 0 127 1 111
-RM-88	rm88 2 29 - 0 127 0 126 73 41
-Clp-99 1	c99 5 92 - 0 127 0 124 0 146
-Clp-99 2	c99 -6 126 - 0 127 0 94 0 136
-Clp-88 1	c88 -3 103 - 0 127 0 127 0 129
-Clp-88 2	c88 6 126 - 0 127 0 127 0 111
-Clp-Nois	cnois -18 127 - 0 127 0 122 1 97
-Clp-R&B1	cgrp -1 126 - 0 127 0 127 42 101
-Clp-R&B2	c99 6 74 - 0 127 0 94 0 189
-HH-99 1C	h99b 2 127 - 0 127 0 127 0 86
-HH-99 1O	h99o 0 127 - 0 127 0 127 1 101
-HH-99 2C	h99b 14 68 - 0 127 0 94 1 200
-HH-99 2H	h99b 1 124 - 0 127 0 94 1 154
-HH-99 2O	h99o -2 108 - 0 127 0 127 1 109
-HH-99 3C	h99 0 127 - 0 127 0 117 0 104
-HH-99 3O	h99o -5 127 - 0 127 0 127 1 98
-HH-88 C	h88 9 127 - 0 127 0 127 1 119
-HH-88 O	h88o 3 127 - 0 127 0 127 1 87
-HH-Syn1C	h99b -1 45 - 0 127 0 127 1 127
-HH-Syn1H	h99b -2 107 - 0 127 0 127 0 101
-HH-Syn1O	h88o -3 127 - 0 127 0 127 1 83
-HH-Syn2C	hsyn3 1 50 - 0 127 0 95 1 200
-HH-Syn2O	h88o 1 127 - 0 127 0 127 1 85
-HH-Syn3C	h99b -10 127 - 0 127 0 127 0 88
-HH-Syn3O	h88o -3 127 - 0 127 0 127 1 83
-HH-Nrm1C	hped 9 127 - 0 127 0 127 1 154
-HH-Nrm1O	hcrso 16 127 - 0 127 0 127 0 126
-HH-Nrm2C	hnrm -2 75 - 0 127 0 127 62 50
-HH-Nrm2O	hnrmo -8 127 - 0 127 0 127 1 82
-HH-CrspC	hcrs -14 127 - 0 127 0 127 2 95
-HH-CrspO	hcrso -18 127 - 0 127 0 127 1 94
-HH-OldC	hold 5 70 - 0 127 0 118 0 180
-HH-OldO	hlno 0 127 - 0 127 0 127 1 99
-HH-LynnC	hln -17 127 - 0 127 0 127 0 91
-HH-LynnO	hlno 1 127 - 0 127 0 127 1 100
-Rid-99 1	ride -2 127 - 0 127 0 127 0 108
-Rid-99 2	ride 17 127 - 0 127 0 127 0 118
-Rid-KPR	rideb 19 127 - 0 127 0 127 0 101
-Rid-Edg1	ridej 2 127 - 0 127 0 127 0 101
-Rid-Edg2	ridej -3 127 - 0 127 0 127 0 100
-Rid-Jazz	ridej 1 124 - 0 127 0 127 80 33
-Crs-99 1	crash -2 127 - 0 127 0 127 1 102
-Crs-99 2	crash -3 127 - 0 127 0 127 54 46
-Crs-Norm	crash -16 127 - 0 127 0 94 62 47
-Crs-Spls	splsh -5 127 - 0 127 0 127 1 80
-Tom-99	t99 -3 96 - 0 127 0 127 51 65
-Tom-88	t88 20 126 - 0 127 0 127 0 80
-Tom-Simm	tsim -4 104 - 0 127 0 127 1 56
-Tom-NrmH	thi -17 100 - 0 127 0 122 1 89
-Tom-NrmL	tlo -18 107 - 0 127 0 94 1 112
-Tom-NrmF	tlo -20 104 - 0 127 0 94 0 115
-Tom-Jazz	thi -11 127 - 0 127 0 94 1 81
-Bng-Hi	bh 20 57 - 0 127 0 96 0 131
-Bng-Slap	bs 20 55 - 0 127 0 127 1 154
-Bng-Lo1	bl 7 63 - 0 127 0 94 34 109
-Bng-Lo2	bl 8 90 - 0 127 0 127 1 121
-Cng-Hi1	ch 16 101 - 0 127 0 127 77 37
-Cng-Hi2	ch 18 81 - 0 127 0 127 2 118
-Cng-HiMt	cm 20 29 - 0 127 0 94 0 200
-Cng-Lo1	cl 13 127 - 0 127 0 127 65 43
-Cng-Lo2	cl 7 62 - 0 127 0 127 0 122
-Cng-LoMt	cm -9 56 - 0 127 0 127 0 183
-Cng-LynH	ch 20 107 - 0 127 0 127 71 38
-Cng-LynL	cl 20 127 - 0 127 0 127 1 82
-Timb-Hi1	thi 17 127 - 0 127 0 94 1 106
-Timb-Hi2	thi 9 126 - 0 127 0 94 0 112
-Timb-Lo1	thi -13 124 - 0 127 0 94 1 87
-Timb-Lo2	tlo -17 108 - 0 127 0 94 1 112
-Timb-Rim	cowm 18 88 - 0 127 0 94 0 200
-Claves	clv -1 57 - 0 127 0 94 2 144
-Cowbell	cow -2 118 - 0 127 0 127 1 96
-ChaChaBl	cow 15 100 - 0 127 0 127 0 103
-MamboBel	cowm -3 127 - 0 127 0 127 0 100
-Agogo	agh -5 127 - 0 127 0 127 1 100
-Triangle	tri -6 127 - 0 127 0 127 0 90
-Tambouri	tam 9 86 - 0 127 0 127 1 131
-Junk1	anv 19 127 - 0 127 0 127 0 107
-Junk2	anv 19 127 - 0 127 0 127 0 107
-SleighBl	slb -1 127 - 0 127 0 127 1 75
-Shaker1	shk 3 82 - 0 127 0 127 0 200
-Shaker2	shk2 13 126 - 0 127 0 127 0 122
-Cabasa1	cab -15 127 - 0 127 0 127 0 106
-Cabasa2	shk2 3 95 - 0 127 0 127 1 123
-Cabasa3	shk2 -3 114 - 0 127 0 127 0 107
-Guiro-S	gus 20 74 - 0 127 0 95 0 200
-Guiro-L	gul 3 105 - 0 127 0 127 1 200
-Wbl-DDDH	wbm -8 95 - 0 127 0 127 0 109
-Wbl-DDDL	wbm -20 109 - 0 127 0 127 0 108
-Whistle	whi 0 96 - 0 127 0 127 2 87
-Baya-Ghe	ghe -7 127 - 0 127 0 127 46 74
-Baya-Mt1	tk 0 57 - 0 127 0 127 0 132
-Baya-Mt2	tk 14 113 - 0 127 0 94 0 108
-Tbla-Na	tna -5 118 - 0 127 0 94 67 35
-Tbla-Tin	tna 1 127 - 0 127 0 94 68 34
-Tbla-Mt1	tte 1 87 - 0 127 0 127 65 85
-Tbla-Mt2	tte -7 127 - 0 127 0 127 1 113
-Djmb-1a	dj -15 127 - 0 127 0 94 1 117
-Djmb-1b	djs -18 127 - 0 127 0 119 1 67
-Djmb-1c	djt -18 98 - 0 127 0 94 0 142
-Djmb-2a	dj -3 127 - 0 127 0 94 1 130
-Djmb-2b	djs -20 127 - 0 127 0 127 80 26
-Djmb-2c	djt -19 126 - 0 127 0 94 0 126
-Udu	ghe -12 117 - 0 127 0 127 1 117
-Taiko-Op	tk 14 127 - 0 127 0 94 1 116
-Taiko-Rm	rmx -6 64 - 0 127 0 127 0 116
-Tsuzumi	bl 20 115 - 0 127 0 127 22 101
-GtrWah	twg 12 127 - 0 127 0 126 1 71
-Zap1	zap -24 127 - 0 127 0 94 0 38
-Zap2	zap2 -17 58 - 0 127 0 94 0 92
-SynPerc1	sp1 0 24 - 0 127 0 94 0 107
-SynPerc2	sp2 23 71 - 0 127 0 110 0 98
-SynPerc3	sp1 -3 20 - 0 127 0 127 1 117
-SynPerc4	wbm -19 71 - 0 127 0 94 0 118
-SynPerc5	sp2 -2 127 - 0 127 0 94 0 57
-SynPerc6	cow88 -26 127 - 0 127 0 127 73 41
-Rev-BD	rvs 18 127 - 0 127 0 94 0 121
-Rev-SD1	rvs 10 127 - 0 127 0 125 72 43
-Rev-SD2	rvs -3 127 - 0 127 0 94 0 114
-Rev-Crsh	rvc -3 109 - 0 127 0 127 0 200
-Scratch1	scr -1 118 - 0 127 0 121 1 93
-Scratch2	scr -6 119 - 0 127 0 127 0 99
-Scratch3	scr 11 127 - 0 127 0 127 1 79
+BD-Dark	bddark 0 127 - 0 127 0 127 0 105
+BD-99 1	bd991 0 127 - 0 127 0 127 1 112
+BD-99 2	bd991 -2 126 - 0 127 0 127 1 123
+BD-Syn1	bdsyn9 -12 122 - 0 127 0 127 0 92
+BD-Syn2	bdsyn2 0 127 - 0 127 0 126 1 160
+BD-Syn3	bdsyn2 -5 127 - 0 127 0 125 1 160
+BD-Syn4	bdsyn4 -1 127 - 0 127 0 127 0 119
+BD-Syn5	bd992 -1 127 - 0 127 0 127 1 112
+BD-Syn6	bddist1 -5 127 - 0 127 0 126 0 98
+BD-Syn7	bdsyn7 0 127 - 0 127 0 127 1 100
+BD-Syn8	bdsyn8 0 127 - 0 127 0 127 0 68
+BD-Syn9	bdsyn9 0 127 - 0 127 0 127 0 90
+BD-Syn10	bdsyn10 1 127 - 0 127 0 127 1 94
+BD-Dist1	bddist1 0 127 - 0 127 0 126 0 70
+BD-Dist2	bddist1 -6 127 - 0 127 0 126 1 115
+BD-Dist3	bddist3 -1 127 - 0 127 0 126 48 83
+BD-Dist4	bddist1 -6 102 - 0 127 0 127 43 103
+BD-Dist5	bddist1 -7 127 - 0 127 0 126 0 69
+BD-Dist6	bddist3 -9 127 - 0 127 0 126 2 127
+BD-Dist7	bddist3 -1 127 - 0 127 0 125 0 150
+BD-Squas	bdsyn2 -3 127 - 0 127 0 126 1 101
+BD-88 1	bd882 -2 110 - 0 127 0 127 2 123
+BD-88 2	bd882 -3 127 - 0 127 0 127 1 131
+BD-Digi	bddigi 1 127 - 0 127 0 127 0 128
+BD-DDD1	bdddd1 -1 127 - 0 127 0 127 1 135
+BD-DDD2	bdddd2 -2 108 - 0 127 0 127 1 114
+BD-Lynn	bdlynn -1 102 - 0 127 0 127 25 150
+BD-Dry1	bdddd2 -13 127 - 0 127 0 127 1 98
+BD-Dry2	bddry2 -1 104 - 0 127 0 127 33 93
+BD-Dry3	bddry3 -2 97 - 0 127 0 127 59 100
+BD-Dry4	bdsoft -9 127 - 0 127 0 127 0 146
+BD-Soft	bdsoft 1 127 - 0 127 0 127 1 135
+BD-Hip	bdrnb 1 127 - 0 127 0 127 34 79
+BD-R&B	bdrnb 0 127 - 0 127 0 127 0 105
+BD-Jazz	bddark -12 114 - 0 127 0 127 0 86
+BD-Break	bddigi -9 127 - 0 127 0 127 0 106
+BD-Ambi	bddigi -13 113 - 0 127 0 127 0 111
+BD-Def	bddist1 -11 112 - 0 127 0 127 0 56
+BD-D&B1	bddist1 0 116 - 0 127 0 126 0 119
+BD-D&B2	bddist1 -1 125 - 0 127 0 127 0 121
+BigBreak	bdsyn8 -3 127 - 0 127 0 127 38 86
+SD-99 1	sd992 -5 127 - 0 127 0 127 0 112
+SD-99 2	sd992 -2 127 - 0 127 0 127 0 102
+SD-99 3	sd992 0 127 - 0 127 0 127 70 64
+SD-99 4	sd995 -3 110 - 0 127 0 127 0 119
+SD-99 5	sd995 2 127 - 0 127 0 127 0 95
+SD-88 1	sd881 0 127 - 0 127 0 127 0 121
+SD-88 2	sd882 1 126 - 0 127 0 127 0 137
+SD-88 3	sd883 0 123 - 0 127 0 127 1 158
+SD-Syn1	sdsyn1 1 127 - 0 127 0 127 0 116
+SD-Syn2	sdsyn2 2 126 - 0 127 0 127 1 143
+SD-77	sd77 0 125 - 0 127 0 127 1 119
+SD-Lynn	sdlynn 0 125 - 0 127 0 127 1 141
+SD-Disco	sddisco 0 86 - 0 127 0 127 0 137
+SD-Dry1	sddry1 1 127 - 0 127 0 127 0 132
+SD-Dry2	sddry2 0 112 - 0 127 0 127 1 94
+SD-Dry3	sddry3 1 127 - 0 127 0 127 1 110
+SD-Dry4	sddry4 0 126 - 0 127 0 127 1 93
+SD-Dry5	sddry4 3 126 - 0 127 0 127 0 133
+SD-Dry6	sddry6 0 127 - 0 127 0 127 0 100
+SD-Ambi1	sdambi1 1 122 - 0 127 0 127 41 97
+SD-Ambi2	sdambi1 1 127 - 0 127 0 127 54 86
+SD-Ambi3	sdbrk4 1 124 - 0 127 0 127 65 65
+SD-Picl1	sdpicl1 1 127 - 0 127 0 127 1 130
+SD-Picl2	sdpicl1 -1 127 - 0 127 0 127 1 108
+SD-Picl3	sdpicl1 -3 127 - 0 127 0 126 0 149
+SD-Bras1	sddry1 -1 127 - 0 127 0 127 1 102
+SD-Bras2	sdbras2 0 121 - 0 127 0 127 1 160
+SD-Crckl	sdrnb4 -5 126 - 0 127 0 127 0 105
+SD-Brk1	sddry6 -9 127 - 0 127 0 127 1 112
+SD-Brk2	sdambi1 4 127 - 0 127 0 127 2 121
+SD-Brk3	sdbrk4 -6 117 - 0 127 0 127 0 129
+SD-Brk4	sdbrk4 0 127 - 0 127 0 127 1 116
+SD-D&B	sddnb 0 127 - 0 127 0 127 1 160
+SD-Clap1	sdclap1 2 125 - 0 127 0 127 1 41
+SD-Clap2	sdclap2 1 127 - 0 127 0 127 1 160
+SD-R&B1	sdbrk4 -3 127 - 0 127 0 127 2 86
+SD-R&B2	sdrnb2 -1 127 - 0 127 0 127 1 121
+SD-R&B3	sdrnb3 0 108 - 0 127 0 127 1 160
+SD-R&B4	sdrnb4 0 100 - 0 127 0 127 1 148
+SD-R&B5	sdrnb5 1 111 - 0 127 0 127 0 160
+RM-Ambi1	rmambi1 1 127 - 0 127 0 127 1 107
+RM-Ambi2	rmambi2 3 127 - 0 127 0 127 0 73
+RM-Dry	rmlynn 0 127 - 0 127 0 127 23 97
+RM-DDD	rmddd 0 127 - 0 127 0 127 0 160
+RM-Lynn	rmlynn 0 101 - 0 127 0 127 1 160
+RM-88	rm88 0 120 - 0 127 0 127 0 100
+Clp-99 1	clp991 1 122 - 0 127 0 127 0 143
+Clp-99 2	clp991 -4 127 - 0 127 0 126 0 153
+Clp-88 1	clp991 -1 114 - 0 127 0 127 0 160
+Clp-88 2	clp882 0 127 - 0 127 0 127 1 140
+Clp-Nois	clp991 4 127 - 0 127 0 126 1 124
+Clp-R&B1	clprnb1 0 124 - 0 127 0 127 1 128
+Clp-R&B2	sdclap2 -1 95 - 0 127 0 126 3 160
+HH-99 1C	hh991c 0 110 - 0 127 0 127 0 104
+HH-99 1O	rid991 0 109 - 0 127 0 127 45 50
+HH-99 2C	hh992c 0 85 - 0 127 0 127 1 153
+HH-99 2H	hh992h -1 127 - 0 127 0 127 1 160
+HH-99 2O	hh992o 0 121 - 0 127 0 127 0 147
+HH-99 3C	hh993c 0 127 - 0 127 0 127 1 158
+HH-99 3O	hh992o -4 127 - 0 127 0 127 1 134
+HH-88 C	hh88c 3 127 - 0 127 0 127 1 101
+HH-88 O	hh88o 2 127 - 0 127 0 127 0 141
+HH-Syn1C	hhsyn1c 0 127 - 0 127 0 127 0 119
+HH-Syn1H	hhsyn1h 0 127 - 0 127 0 127 0 138
+HH-Syn1O	hh88o -1 127 - 0 127 0 127 0 144
+HH-Syn2C	hhsyn2c 0 79 - 0 127 0 127 1 89
+HH-Syn2O	ridkpr -1 127 - 0 127 0 127 0 134
+HH-Syn3C	hhsyn3c 0 127 - 0 127 0 127 0 138
+HH-Syn3O	hh88o -4 127 - 0 127 0 127 42 80
+HH-Nrm1C	hhnrm1c 0 126 - 0 127 0 127 0 138
+HH-Nrm1O	hhnrm1o 1 127 - 0 127 0 127 1 140
+HH-Nrm2C	hhnrm2c 2 127 - 0 127 0 127 0 77
+HH-Nrm2O	hhnrm1o 0 127 - 0 127 0 126 1 99
+HH-CrspC	hhcrspc 1 126 - 0 127 0 127 1 86
+HH-CrspO	rid991 -7 124 - 0 127 0 127 2 98
+HH-OldC	hholdc -1 91 - 0 127 0 127 0 151
+HH-OldO	hh992o -7 127 - 0 127 0 127 0 147
+HH-LynnC	hhlynnc 2 127 - 0 127 0 127 0 160
+HH-LynnO	hhnrm1o 1 127 - 0 127 0 125 70 66
+Rid-99 1	rid991 1 127 - 0 127 0 127 26 74
+Rid-99 2	ridkpr 6 106 - 0 127 0 127 1 147
+Rid-KPR	ridkpr 3 127 - 0 127 0 127 0 117
+Rid-Edg1	ridedg1 0 127 - 0 127 0 127 1 156
+Rid-Edg2	ridedg1 0 127 - 0 127 0 127 1 128
+Rid-Jazz	ridedg1 -3 125 - 0 127 0 124 1 160
+Crs-99 1	crs991 0 127 - 0 127 0 127 1 80
+Crs-99 2	crs991 1 127 - 0 127 0 127 1 150
+Crs-Norm	crs991 -6 127 - 0 127 0 96 10 111
+Crs-Spls	rid991 0 120 - 0 127 0 125 0 113
+Tom-99	tom99 1 126 - 0 127 0 127 45 87
+Tom-88	tom88 0 127 - 0 127 0 126 0 116
+Tom-Simm	tom88 9 127 - 0 127 0 127 0 130
+Tom-NrmH	tomnrmh -1 127 - 0 127 0 127 2 137
+Tom-NrmL	tomnrmf 10 127 - 0 127 0 127 43 76
+Tom-NrmF	tomnrmf 1 127 - 0 127 0 127 0 113
+Tom-Jazz	tomnrmh -9 127 - 0 127 0 127 70 45
+Bng-Hi	taikorm -7 112 - 0 127 0 127 0 93
+Bng-Slap	taikorm 5 89 - 0 127 0 127 70 45
+Bng-Lo1	bnglo1 0 107 - 0 127 0 127 1 83
+Bng-Lo2	bnglo2 0 114 - 0 127 0 127 0 81
+Cng-Hi1	cnglynh -8 112 - 0 127 0 127 1 42
+Cng-Hi2	cnghi2 -1 127 - 0 127 0 127 0 80
+Cng-HiMt	tblatin 5 127 - 0 127 0 127 0 55
+Cng-Lo1	cnghi2 -8 127 - 0 127 0 127 0 72
+Cng-Lo2	cnglo2 0 119 - 0 127 0 127 0 125
+Cng-LoMt	bayamt1 -2 127 - 0 127 0 127 0 80
+Cng-LynH	cnglynh 0 126 - 0 127 0 127 1 134
+Cng-LynL	cnglynl 0 127 - 0 127 0 127 0 105
+Timb-Hi1	timbhi1 1 127 - 0 127 0 127 2 71
+Timb-Hi2	timbhi2 0 127 - 0 127 0 127 0 86
+Timb-Lo1	timbhi2 -9 127 - 0 127 0 127 70 36
+Timb-Lo2	tomnrmf 15 127 - 0 127 0 126 63 45
+Timb-Rim	timbrim 0 126 - 0 127 0 127 0 65
+Claves	claves 0 127 - 0 127 0 127 1 83
+Cowbell	cowbell 0 125 - 0 127 0 127 0 116
+ChaChaBl	chachabl 0 127 - 0 127 0 127 0 130
+MamboBel	mambobel 0 127 - 0 127 0 127 0 49
+Agogo	agogo 1 127 - 0 127 0 127 0 99
+Triangle	triangle 0 127 - 0 127 0 127 0 155
+Tambouri	tambouri 3 127 - 0 127 0 127 0 160
+Junk1	junk1 0 127 - 0 127 0 127 0 91
+Junk2	junk1 0 127 - 0 127 0 127 0 147
+SleighBl	sleighbl 0 127 - 0 127 0 127 1 111
+Shaker1	cabasa1 -2 127 - 0 127 0 127 1 62
+Shaker2	cabasa2 7 99 - 0 127 0 127 0 79
+Cabasa1	cabasa1 1 127 - 0 127 0 127 0 77
+Cabasa2	cabasa2 3 114 - 0 127 0 127 0 83
+Cabasa3	cabasa2 -9 99 - 0 127 0 127 0 82
+Guiro-S	guiros 0 112 - 0 127 0 127 1 114
+Guiro-L	guiros -12 127 - 0 127 0 127 0 71
+Wbl-DDDH	wbldddh 0 127 - 0 127 0 127 48 38
+Wbl-DDDL	wbldddh -14 127 - 0 127 0 127 1 61
+Whistle	whistle 0 127 - 0 127 0 127 42 82
+Baya-Ghe	bayaghe 0 127 - 0 127 0 127 0 93
+Baya-Mt1	bayamt1 -2 127 - 0 127 0 127 1 68
+Baya-Mt2	bayamt2 -1 116 - 0 127 0 127 0 68
+Tbla-Na	cnghi2 -5 127 - 0 127 0 127 0 61
+Tbla-Tin	tblatin 0 127 - 0 127 0 126 38 51
+Tbla-Mt1	tblamt1 1 127 - 0 127 0 127 1 81
+Tbla-Mt2	tblamt2 1 127 - 0 127 0 126 0 74
+Djmb-1a	bayaghe -13 122 - 0 127 0 127 0 129
+Djmb-1b	djmb1b 0 127 - 0 127 0 127 0 88
+Djmb-1c	djmb1b 0 127 - 0 127 0 127 0 80
+Djmb-2a	djmb2a -2 127 - 0 127 0 127 1 106
+Djmb-2b	djmb1b -2 127 - 0 127 0 127 1 99
+Djmb-2c	djmb2c -2 127 - 0 127 0 127 57 62
+Udu	bayaghe -9 108 - 0 127 0 127 0 72
+Taiko-Op	bayaghe 3 126 - 0 127 0 127 70 70
+Taiko-Rm	taikorm 1 94 - 0 127 0 126 0 125
+Tsuzumi	tsuzumi 1 109 - 0 127 0 126 0 120
+GtrWah	gtrwah 3 127 - 0 127 0 126 42 28
+Zap1	zap1 -2 127 - 0 127 0 126 1 114
+Zap2	zap2 0 125 - 0 127 0 126 1 110
+SynPerc1	synperc1 -1 85 - 0 127 0 126 0 160
+SynPerc2	synperc2 0 92 - 0 127 0 127 2 160
+SynPerc3	synperc3 -3 92 - 0 127 0 127 0 140
+SynPerc4	synperc4 -1 127 - 0 127 0 127 1 129
+SynPerc5	synperc5 0 127 - 0 127 0 126 1 108
+SynPerc6	synperc6 1 117 - 0 127 0 127 51 121
+Rev-BD	revbd -1 127 - 0 127 0 126 0 70
+Rev-SD1	revsd1 1 127 - 0 127 0 127 0 72
+Rev-SD2	revsd2 -2 122 - 0 127 0 126 0 160
+Rev-Crsh	revcrsh 3 127 - 0 127 0 127 1 82
+Scratch1	scratch1 1 97 - 0 127 0 127 0 109
+Scratch2	scratch2 -2 127 - 0 127 0 127 62 58
+Scratch3	scratch3 0 127 - 0 127 0 127 0 110

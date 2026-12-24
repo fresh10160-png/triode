@@ -133,10 +133,12 @@ static void pcm_build(sv_t *v, uint32_t wave, float hz)          /* two stages n
 /* the waves that are recordings (tools/samples/tones.py); the others are sets of harmonics */
 static uint32_t tone_of(uint32_t wave)
 {
-    static const uint8_t T[72] = {[0] = TN_PIA + 1, [1] = TN_EPN + 1, [2] = TN_CLV + 1, [5] = TN_MAR + 1, [8] = TN_FLU + 1, [9] = TN_SAX + 1, [10] = TN_SAX + 1,
-        [11] = TN_BRS + 1, [12] = TN_MUT + 1, [13] = TN_BRS + 1, [14] = TN_CHO + 1, [15] = TN_CHO + 1, [18] = TN_STR + 1, [19] = TN_PIZ + 1, [21] = TN_AGT + 1,
-        [22] = TN_FGT + 1, [23] = TN_FGT + 1, [25] = TN_ABS + 1, [26] = TN_EBS + 1, [28] = TN_EBS + 1, [55] = TN_ORH + 1, [59] = TN_RV1 + 1, [62] = TN_RV2 + 1,
-        [65] = TN_PIA + 1, [67] = TN_EPN + 1, [69] = TN_STR + 1, [70] = TN_AGT + 1};
+    static const uint8_t T[72] = {
+        [0] = TN_PIA + 1, [1] = TN_RHO + 1, [2] = TN_CLV + 1, [5] = TN_MAR + 1, [6] = TN_VIB + 1, [8] = TN_FLU + 1, [9] = TN_SAX + 1,
+        [10] = TN_SAX + 1, [11] = TN_BRS + 1, [12] = TN_MUT + 1, [13] = TN_BRS + 1, [14] = TN_CHO + 1, [15] = TN_CHO + 1, [17] = TN_VIO + 1,
+        [18] = TN_STR + 1, [19] = TN_PIZ + 1, [20] = TN_AGT + 1, [21] = TN_AGT + 1, [22] = TN_FGT + 1, [23] = TN_FGT + 1, [25] = TN_ABS + 1,
+        [26] = TN_EBS + 1, [28] = TN_PBS + 1, [29] = TN_PBS + 1, [55] = TN_ORH + 1, [59] = TN_RV1 + 1, [62] = TN_RV2 + 1, [65] = TN_PIA + 1,
+        [67] = TN_EPN + 1, [69] = TN_STR + 1, [70] = TN_AGT + 1};
     return wave < 72u ? T[wave] : 0u;
 }
 static float tone_next(tplay_t *s)

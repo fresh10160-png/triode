@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""app/dsp/smp.c and drums.c: the one-shots of app/tools/samples/bank.py at four bits a sample, and from app/tools/drums.txt what
+"""app/dsp/smp.c and drums.c: the one-shots of app/tools/samples/shots at four bits a sample, and from app/tools/drums.txt what
 each of the 207 names plays of them: one-shot, quarter tones, fall, a second one the same with its level, low-pass, push, level.
-Without the recordings (tools/samples/fetch.sh) only drums.c is made, from the one-shots' names in smp.c."""
-import os, re, sys
+Without --samples (the synth waves need tools/samples/fetch.sh) only drums.c is made, from the one-shots' names in smp.c."""
+import os, re, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__)); dsp = os.path.join(here, '..', 'dsp'); sdir = os.path.join(here, 'samples')
 R = [l.rstrip('\n').split('\t') for l in open(os.path.join(here, 'drums.txt')) if l.strip()]
 assert len(R) == 207 and all(len(r[1].split()) == 10 for r in R)
 if '--samples' in sys.argv:
     sys.path.insert(0, sdir); os.chdir(sdir)
-    from fractions import Fraction
     import numpy as np
-    from scipy import signal
-    from bank import B; from adpcm import encode
+    from adpcm import encode
     used = {r[1].split()[0] for r in R} | {r[1].split()[3] for r in R}
     out, dat = [], bytearray()
-    for n, (x, r, s) in B.items():
+    for l in open('shots/SOURCES.tsv'):
+        n, r = l.split('\t')[:2]; r = int(r)
         if n not in used: continue
-        f = Fraction(r, 44100).limit_denominator(1000); y = signal.resample_poly(x, f.numerator, f.denominator, window=('kaiser', 7.)); y = y / np.abs(y).max() * .98; y[-24:] *= np.linspace(1, 0, 24)
-        if len(y) & 1: y = np.append(y, 0)
+        y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', 'shots/%s.flac' % n, '-f', 'f32le', '-'], capture_output=True, check=True).stdout, 'f4').astype(float)
         c, ix, snr = encode(y); out.append((n, len(dat), len(y), r, ix)); dat += bytes((c[0::2] | c[1::2] << 4).astype(np.uint8))
     from tones import T_
     tn = []

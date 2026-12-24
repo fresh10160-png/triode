@@ -371,8 +371,8 @@ static void eq(fx_t *f, float *l, float *r, uint32_t n)
     if (f->fresh) { f->p1 = a; f->p2 = b; }
     for (i = 0; i < n; i++) {
         f->p1 += (a - f->p1) * 0.004f; f->p2 += (b - f->p2) * 0.004f;
-        f->lp[0] += (l[i] - f->lp[0]) * 0.033f; f->lp[1] += (r[i] - f->lp[1]) * 0.033f;      /* 235 Hz */
-        f->lp[2] += (l[i] - f->lp[2]) * 0.40f; f->lp[3] += (r[i] - f->lp[3]) * 0.40f;         /* 3.6 kHz */
+        f->lp[0] += (l[i] - f->lp[0]) * 0.0113f; f->lp[1] += (r[i] - f->lp[1]) * 0.0113f;    /* 80 Hz */
+        f->lp[2] += (l[i] - f->lp[2]) * 0.82f; f->lp[3] += (r[i] - f->lp[3]) * 0.82f;         /* 12 kHz */
         l[i] = tsat((l[i] + f->p1 * f->lp[0] + f->p2 * (l[i] - f->lp[2])) * 0.4f) * 2.5f;
         r[i] = tsat((r[i] + f->p1 * f->lp[1] + f->p2 * (r[i] - f->lp[3])) * 0.4f) * 2.5f;
     }
