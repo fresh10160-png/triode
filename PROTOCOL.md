@@ -8,7 +8,7 @@ seven after a byte with their top bits (bit 0 the first one's).
 |---|---|
 | 10 | hello: status and the whole pattern come back |
 | 11 n | 0 stop, 1 play, 2 either, 3 the first step |
-| 12 hi lo / 13 hi lo | a pattern (at the end of the one playing) / save to user place 0..63 |
+| 12 hi lo / 13 hi lo | a pattern (at the end of the one playing) / save to user place 0..31 |
 | 15 n | record |
 | 17 hi lo n (top b*7)* | n pattern bytes from this offset |
 | 18 hi lo n | names of up to eight patterns |

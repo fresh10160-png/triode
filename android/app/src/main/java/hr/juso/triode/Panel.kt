@@ -7,7 +7,7 @@ import android.os.SystemClock
 import android.view.*
 import kotlin.math.*
 
-interface Host { fun importFile(); fun exportFile(); fun rename(); fun monitor(on: Boolean); fun record(on: Boolean); fun buzz(); fun busy(): Boolean = false; fun silent(): Boolean = false; fun install() {}; fun pickFirmware() {}; fun bundled(): String = ""
+interface Host { fun importFile(); fun exportFile(); fun rename(); fun monitor(on: Boolean); fun record(on: Boolean); fun buzz(); fun busy(): Boolean = false; fun silent(): Boolean = false; fun install() {}; fun clearEmx() {}; fun pickFirmware() {}; fun bundled(): String = ""
     fun kept(): List<String> = emptyList(); fun keep() {}; fun fetch(name: String) {}; fun forget(name: String) {}; fun finish(set: Int = -1): Int = 0 }
 
 /**
@@ -23,7 +23,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     var part = 0; private var fxSel = 0; private var keyboard = false; private var patSet = false; private var oct = 3; private var bar = 0; private var follow = true; private var setBank = 0
     private var mute = 0; private var solo = 0; private var tube = 48; private var tubeAt = 0L; private var lastNote = IntArray(16) { 48 }; private var lockBpm = 0; private var lastPat = -1
     private var shown: Prm? = null; private var shownAt = 0L; private var msg = ""; private var msgAt = 0L; private var rib = 0; private var sl = 0; private var dialTurn = 0f
-    private var lane = 0; private var song = 0; private var songAt = 0; private var bank = 0; private var step = 0; private val taps = ArrayList<Long>(); private var hit = 0f
+    private var lane = 0; private var song = 0; private var songAt = 0; private var bank = 0; private var shelf = 0; private var step = 0; private val taps = ArrayList<Long>(); private var hit = 0f
     @Volatile var level = 0f; @Volatile var usbIn = false; @Volatile var monitoring = false; @Volatile var recording = false; @Volatile var recSecs = 0; @Volatile var soundNote = ""; val scope = FloatArray(256)
     private fun t() = SystemClock.uptimeMillis()
     private fun st() = link.status
@@ -276,12 +276,12 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun draw() { val s = st(); val n = t(); val o = op; val it = item(); val q = shown; var a: String; var b: String; var orig = false
             if (msg.isNotEmpty() && n - msgAt < 2200) { a = roll(msg); b = "" } else if (o != null) { a = o.title; b = o.text() } else if (op2 != null && n - op2At < 1600) { a = op2!!.first; b = op2!!.second } else if (q != null && n - shownAt < 1800) { a = q.name; b = q.text(p); orig = q.get(p) == q.get(link.orig) }
             else if (s == null) { a = if (host.busy()) "FM-1 IS BUSY" else if (host.silent()) "NOT TRIODE" else "PLUG IN THE"; b = if (host.busy()) "CLOSE PAGE" else if (host.silent()) "TAP: INSTALL" else "FM-1 BY USB" }
-            else if (s.version < 2) { a = "FM-1 IS OLD"; b = "TAP: UPDATE" }
+            else if (s.version < 3) { a = "FM-1 IS OLD"; b = "TAP: UPDATE" }
             else if (mode == Mode.PATTERN && at[0] == 0 || patSet) { a = Pattern.name(p); b = pname(s.want) + (if (s.want != s.pat && n / 200 % 2 == 0L) "  >" else "") + (if (s.dirty) " *" else ""); b = b.padEnd(7) + Params.bpm.text(p).padStart(5) } else { a = it.label; b = it.text(); orig = it.orig() }
             d.dots(a.padEnd(12).take(12), lx, y + h * .07f, px); d.dots(b.padEnd(12).take(12), lx, y + h * .43f, px); d.lcd = true; val yy = y + h * .815f
             for ((i, z) in listOf("PLAY" to (s?.playing == true), "REC" to (s?.rec == true), "SONG" to ((s?.song ?: 0) != 0), "EXT" to (s?.ext == true), "SHIFT" to shift, "ORIGINAL VALUE" to orig).withIndex()) if (z.second) d.text(z.first, lx + px * floatArrayOf(0f, 9f, 17f, 26f, 34f, 71f)[i], yy, 6.2f, -1, if (i == 5) 2 else 0)
             val c = w * .94f / 14; for (i in 0..13) { val m = mute shr i and 1 != 0 || (solo != 0 && solo shr i and 1 == 0); val on = s != null && s.sounding shr i and 1 != 0; d.rect(lx + i * c + 1, y + h * .915f, c - 2.2f, h * .05f, if (on) -1 else if (m) C.WELL else 0xFF505050.toInt()) }; d.lcd = false }
-        override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { page = if ((st()?.version ?: 0) < 2) Page.INSTALL else Page.PATTERNS } } }
+        override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { page = if ((st()?.version ?: 0) < 3) Page.INSTALL else Page.PATTERNS } } }
     inner class Dial(val cx: Float, val cy: Float, val rad: Float) : Hw(cx - rad * 1.2f, cy - rad * 1.2f, rad * 2.4f, rad * 2.4f) { private var a0 = 0f; private var acc = 0f; private var turn = 0f
         override fun draw() = d.wheel(cx, cy, rad, turn + (if (down) 0f else 0f))
         override fun press(px: Float, py: Float) { a0 = atan2(py - cy, px - cx); acc = 0f }
@@ -340,13 +340,18 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     // ------------------------------------------------------------- the display opened: more room than twelve letters
     private val py0 = 36f; private val ph = 202f; private val GX = 14f; private val GW get() = W - 28
     private fun patterns() { val s = st(); val f = s?.fact ?: 32; val n = 32; val cols = 8; val cw = (GW - 92) / cols; val ch = ph / 4.6f
-        val B = listOf("A 1-32", "B 1-32", "B 33-64", "PHONE"); for (i in B.indices) wd += Btn(GX, py0 + i * 28, 84f, 25f, B[i], { bank == i }) { bank = i; build() }
+        val B = listOf("A 1-32", "B 1-32") + (if ((s?.user ?: 32) > 32) listOf("B 33-64") else emptyList()) + "PHONE"; if (bank >= B.size) bank = B.size - 1; val phone = bank == B.size - 1; for (i in B.indices) wd += Btn(GX, py0 + i * 28, 84f, 25f, B[i], { bank == i }) { bank = i; build() }
         wd += Btn(GX, py0 + 118, 84f, 22f, "RENAME") { host.rename() }; wd += Btn(GX, py0 + 146, 41f, 22f, "IN", size = 8.6f) { host.importFile() }; wd += Btn(GX + 43, py0 + 146, 41f, 22f, "OUT", size = 8.6f) { host.exportFile() }
-        if (bank < 3) for (i in 0 until n) { val k = if (bank == 0) i else f + i + 32 * (bank - 1); if (bank == 0 && i >= f) continue
+        if (!phone) for (i in 0 until n) { val k = if (bank == 0) i else f + i + 32 * (bank - 1); if (bank == 0 && i >= f) continue
             wd += object : Wg(GX + 92 + i % cols * cw, py0 + i / cols * (ch + 5), cw - 4, ch) { override fun draw() { val on = st()?.pat == k; val w8 = st()?.want == k; val us = link.used[k] || bank == 0; d.pad(x, y, w, h, if (on) .8f else 0f, C.COPPER, w8, false, down, !us); d.text(pname(k), x + 7, y + 12, 9f, if (on) C.BG else C.COPPER); d.text(link.names[k]?.takeIf { us } ?: if (bank == 0) "" else "EMPTY", x + w / 2, y + h / 2 + 8, 13f, if (on) C.BG else if (us) C.CREAM else C.EDGE, 1, max = w - 8) }
                 override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { link.select(k); if (st()?.playing == true) say("${pname(k)} AT THE PATTERN'S END") } } } }
-        else { val l = host.kept(); wd += Btn(GX + 92, py0, 150f, 25f, "KEEP THIS ONE HERE") { host.keep(); build() }; if (l.isEmpty()) wd += note(GX + 92, py0 + 45, "PATTERNS KEPT ON THE PHONE, AS MANY AS YOU LIKE. HOLD ONE TO DELETE IT.")
-            l.take(48).forEachIndexed { i, a -> wd += Btn(GX + 92 + i % cols * cw, py0 + 31 + i / cols * 30f, cw - 4, 26f, { a }, long = { host.forget(a); build(); say("DELETED $a") }) { host.fetch(a) } } } }
+        else { val l = host.kept(); val per = 40; val pages = max(1, (l.size + per - 1) / per); shelf = shelf.coerceIn(0, pages - 1); wd += Btn(GX + 92, py0, 130f, 25f, "KEEP THIS ONE HERE") { host.keep(); build() }
+            if (l.any { it.startsWith("EMX ") }) wd += Btn(GX + 226, py0, 150f, 25f, { "HOLD: DELETE ALL EMX" }, size = 8.6f, long = { host.clearEmx(); build() }) { say("HOLD IT TO DELETE EVERY EMX PATTERN FROM THE PHONE") }
+            if (pages > 1) { wd += Btn(GX + GW - 132, py0, 40f, 25f, "<") { shelf = (shelf + pages - 1) % pages; build() }; wd += object : Wg(GX + GW - 90, py0, 44f, 25f) { override fun has(px: Float, py: Float) = false; override fun draw() { d.text("${shelf + 1}/$pages", x + w / 2, y + 16.5f, 11f, C.CREAM, 1) } }; wd += Btn(GX + GW - 44, py0, 40f, 25f, ">") { shelf = (shelf + 1) % pages; build() } }
+            if (l.isEmpty()) { wd += note(GX + 92, py0 + 45, "PATTERNS KEPT ON THE PHONE, AS MANY AS YOU LIKE. HOLD ONE TO DELETE IT."); wd += note(GX + 92, py0 + 62, "IN ALSO READS PATTERNS OF A KORG EMX-1: A MIDI DUMP (.SYX) OR ITS CARD FILE (.EMX).") }
+            l.drop(shelf * per).take(per).forEachIndexed { i, a -> wd += Btn(GX + 92 + i % cols * cw, py0 + 31 + i / cols * 34f, cw - 4, 30f, { a.removePrefix("EMX ") }, long = { host.forget(a); build(); say("DELETED $a") }) { host.fetch(a) } } } }
+    /** patterns have come in: show them */
+    fun shelf() { page = Page.PATTERNS; bank = 9; shelf = max(0, host.kept().indexOfFirst { it.startsWith("EMX ") }) / 40; build() }
     private fun note(nx: Float, ny: Float, s: String) = object : Wg(nx, ny, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { d.text(s, x, y, 10.5f, C.TEXT, max = W - x - 12) } }
     private fun setup() { val L = listOf<() -> Prm>({ Params.beat }, { Params.last(p) }, { Params.len }, { Params.swing }, { Params.roll }, { Params.scale }, { Params.centre }, { Params.lpf }); val cw = (GW) / 8f
         wd += Box(GX, py0, GW, 92f, "PATTERN"); for ((i, q) in L.withIndex()) if (q().opts != null) wd += Win(GX + 4 + i * cw, py0 + 36, cw - 8, 38f, q().name, q = q) else wd += Knob(GX + 2 + i * cw, py0 + 20, cw - 6, 68f, q = q)
@@ -427,10 +432,10 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     fun firmware(line: String, pct: Int, run: Boolean, bad: Boolean = false) { fwLine = line; fwPct = pct; fwRun = run; fwBad = bad; postInvalidate() }
     private fun installer() { val lw = GW * .46f; val x1 = GX + lw + 6; val rw = GX + GW - x1
         wd += Box(GX, py0, lw, ph, "PUT THE FIRMWARE ON THE FM-1"); wd += Box(x1, py0, rw, ph, "NOW")
-        wd += object : Wg(GX, py0, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { val l = listOf("1", "Plug the FM-1 into this phone, switch it on", "2", "Close other music apps, press INSTALL", "3", "Leave the cable in until it says DONE", "", "Its screen shows UPDATING or stays dark", "", "What is saved on it now can be lost")
+        wd += object : Wg(GX, py0, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { val l = listOf("1", "Plug the FM-1 into this phone, switch it on", "2", "Close other music apps, press INSTALL", "3", "Leave the cable in until it says DONE", "", "Its screen shows UPDATING or stays dark", "", "Your own patterns are kept on this phone too")
             for (i in l.indices step 2) { if (l[i].isNotEmpty()) { d.rect(x + 14, y + 27 + i * 14.5f, 17f, 17f, C.WHITE); d.text(l[i], x + 22.5f, y + 35.7f + i * 14.5f, 12f, C.BG, 1) }; d.text(l[i + 1], x + 40, y + 36 + i * 14.5f, 12.5f, C.CREAM, max = lw - 52) } } }
         wd += object : Wg(x1, py0, 10f, 10f) { override fun has(px: Float, py: Float) = false; override fun draw() { d.text(fwName.ifEmpty { host.bundled() }, x + 14, y + 34, 17f, C.WHITE, max = rw - 28)
-            val a = fwLine.ifEmpty { if (host.bundled().isEmpty() && fwName.isEmpty()) "NO FIRMWARE IN THIS APP: CHOOSE A FILE" else if (st() != null) (if (st()!!.version < 2) "AN OLDER TRIODE IS ON THE FM-1: INSTALL THIS ONE" else "TRIODE IS ON THE FM-1 NOW") else if (host.silent()) "ANOTHER FIRMWARE IS ON THE FM-1 NOW" else "READY" }
+            val a = fwLine.ifEmpty { if (host.bundled().isEmpty() && fwName.isEmpty()) "NO FIRMWARE IN THIS APP: CHOOSE A FILE" else if (st() != null) (if (st()!!.version < 3) "AN OLDER TRIODE IS ON THE FM-1: INSTALL THIS ONE" else "TRIODE IS ON THE FM-1 NOW") else if (host.silent()) "ANOTHER FIRMWARE IS ON THE FM-1 NOW" else "READY" }
             val w = ArrayList<String>(); var s = ""; for (t in a.split(" ")) { if (s.isNotEmpty() && d.width("$s $t", 12f) > rw - 30) { w += s; s = t } else s = if (s.isEmpty()) t else "$s $t" }; w += s; w.take(3).forEachIndexed { i, t -> d.text(t, x + 14, y + 56 + i * 15f, 12f, C.CREAM) }
             val by = y + 101; d.frame(x + 14, by, rw - 28, 18f, C.WHITE, 1.2f); val n = 40; val c = (rw - 34) / n; for (i in 0 until n) if (fwPct * n > i * 100) d.rect(x + 17 + i * c, by + 3, c - 1.6f, 12f, C.WHITE); d.text("$fwPct %", x + rw - 14, y + 34, 15f, C.WHITE, 2) } }
         wd += Btn(x1 + 14, py0 + ph - 72, rw - 28, 34f, { if (fwRun) "LEAVE THE CABLE IN" else if (fwPct == 100) "INSTALL AGAIN" else "INSTALL" }, { fwRun }, 16f, dim = { !fwRun && host.bundled().isEmpty() && fwName.isEmpty() }) { if (!fwRun) host.install() }

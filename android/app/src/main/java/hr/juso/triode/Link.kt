@@ -25,6 +25,10 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     private var lastRx = 0L; private var lastHello = 0L; private var takeOrig = true; private var synced = false
     private val out = ArrayDeque<ByteArray>(); private var sent = 0; private var acked = 0; private var ackAt = 0L; private var nameAt = 999; private var nameAsked = 0L; private var odd = 0
     val live get() = connected && synced
+    /** every name has been told */
+    val named get() = connected && nameAt >= npat && now() - nameAsked > 300
+    /** pattern k as the FM-1 has it, once all of it is here */
+    @Synchronized fun holds(k: Int): ByteArray? { val s = status ?: return null; return if (synced && s.synced && s.pat == k && s.want == k && out.isEmpty() && !pending() && s.sum == sum()) theirs.copyOf() else null }
 
     @Synchronized fun open() { connected = false; synced = false; status = null; out.clear(); hello() }
     @Synchronized fun close() { connected = false; synced = false; status = null; out.clear() }

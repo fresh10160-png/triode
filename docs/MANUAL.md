@@ -54,6 +54,12 @@ Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of it
 - **Tap the display** (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound.
 - GLOBAL, BODY: the metal in blue, aluminium, black or red.
 
+## Patterns from an EMX-1
+
+PATTERNS, IN (or SHIFT and step key 13) reads a MIDI dump of an EMX-1 (.syx: one pattern or a bank) and its card file (.emx). One
+pattern goes straight onto the panel; a bank lands under PHONE, with EMX-1 places for names: tap one to hear it, WRITE keeps it on
+the FM-1. Everything in the pattern is taken over but outputs, mutes and songs; the sounds are TRIODE's own, so turn a level or two.
+
 ## Putting the firmware on the FM-1 from the phone
 
 The app carries the firmware. No computer and no browser is needed.
@@ -64,4 +70,5 @@ The app carries the firmware. No computer and no browser is needed.
 
 If the cable comes out while it is written, the FM-1 waits in its update mode: plug it in, press INSTALL, and it goes on from
 there. ANOTHER FIRMWARE takes any FM-1 package (.fwsc) from the phone's files, M-VAVE's own too, which is the way back.
-What the firmware on it now has saved can be lost.
+Coming from a TRIODE before 0.4 the app first takes your own patterns off the FM-1, keeps them on the phone (PATTERNS, PHONE) and
+puts them back afterwards. What another firmware has saved can be lost.
