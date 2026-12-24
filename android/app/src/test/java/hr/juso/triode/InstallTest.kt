@@ -7,7 +7,7 @@ import java.io.*
 /** The app's installer against the FM-1's own update code (chip/ota.c, loader/ldr_core.c) on pipes, a flash in a file between them. */
 class InstallTest {
     private val root = File("../.."); private val tmp = File("/tmp/triode-install").also { it.deleteRecursively(); it.mkdirs() }
-    private val new = File(root, "app/build/triode.fwsc"); private val old = File(System.getenv("TRIODE_OLD_FWSC") ?: "/home/claude/w8/repo/app/build/scan-8-1.3.0.fwsc")
+    private val new = File(root, "app/build/triode.fwsc"); private val old = File(System.getenv("TRIODE_OLD_FWSC") ?: "none")
     private fun run(vararg a: String) { val p = ProcessBuilder(*a).redirectErrorStream(true).start(); val s = p.inputStream.bufferedReader().readText(); assertEquals(s, 0, p.waitFor()) }
     private fun cc(out: String, src: String, vararg d: String): String { val f = File(tmp, out); run("cc", "-std=c11", "-D_DEFAULT_SOURCE", "-O1", "-w", "-I${root}/base/bsp/chip", *d, "$root/$src", "-o", f.path); return f.path }
     /** an FM-1 on a cable: its firmware, then the loader, then what is in the flash; a new port each time */
