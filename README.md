@@ -1,7 +1,16 @@
 # TRIODE
 
+![TRIODE: the front panel on a phone, the FM-1's screen over its corner](site/img/triode.jpg)
+
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
-alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
+alone too, the phone is the front panel. The second of the HALFBOX series, after [APM-5](https://github.com/fresh10160-png/apm5):
+old grooveboxes rebuilt as two halves.
+
+**[Install](https://fresh10160-png.github.io/triode/install/)** the firmware and the app from one page ·
+**[Listen, watch, read](https://fresh10160-png.github.io/triode/)** ·
+**[Try the FM-1 half in the browser](https://fresh10160-png.github.io/triode/emu/)**
+
+It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
 - Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds: public-domain recordings and worked-out analog circuits, none of them Korg's
 - 96 whole sounds for the synth parts, a tap each
@@ -23,6 +32,8 @@ alone too, the phone is the front panel. It follows Korg's EMX-1 of 2003 as its 
     ./build.sh                                  # app/build/triode.fwsc
     sh tests/run_tests.sh
     cd android && gradle :app:assembleRelease   # takes the firmware along; TRIODE_KEY and TRIODE_PASS name your own signing key
+
+The site: `./build.sh --release X.Y.Z`, `./build.sh --web --release X.Y.Z` (Emscripten), then `site/make.py X.Y.Z APK DEMO.mp3 FILM.mp4 OUT`.
 
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and felucca-bsp by Leo Kuroshita. MPL-2.0.
 Not affiliated with Korg or M-VAVE.

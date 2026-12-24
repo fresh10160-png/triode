@@ -236,3 +236,51 @@ static void draw_steps(void)
     }
     cv_blit(0, 178);
 }
+
+/* the start: the display lights and spells the name, two tubes warm up, the step keys come on one by one. The FM-1 plays
+ * from the first moment; anything touched ends it. The update loader's screen (loader/ldr_screen.c) has the same tubes. */
+#include "loader/tube.h"
+#define INTRO_MS 2300
+static uint8_t intro_on;
+static uint32_t intro_t0;
+static uint32_t ramp(int32_t ms, int32_t from, int32_t len) { ms = (ms - from) * 256 / len; return ms < 0 ? 0u : ms > 256 ? 256u : (uint32_t)ms; }
+static uint16_t between(uint32_t r0, uint32_t g0, uint32_t b0, uint32_t r1, uint32_t g1, uint32_t b1, uint32_t f)
+{
+    return RGB((r0 * (256u - f) + r1 * f) >> 8, (g0 * (256u - f) + g1 * f) >> 8, (b0 * (256u - f) + b1 * f) >> 8);
+}
+static void draw_intro(int32_t ms)
+{
+    static const char NAME[7] = "TRIODE";
+    uint32_t i, x, y, lamp = ramp(ms, 80, 320), heat = ramp(ms, 350, 1500), lit = ramp(ms, 700, 1300) * 16u >> 8;
+    uint16_t glass = between(40, 46, 36, 198, 209, 170, lamp), ghost = between(38, 43, 34, 186, 198, 158, lamp), pal[16];
+    if (ms > 1500) { int32_t f = (ms * 7) & 255; heat = heat * (uint32_t)(244 + (f < 128 ? f : 255 - f) / 10) >> 8; }       /* alive, not a lamp */
+    cv_begin(240, 100, COL_BLACK);
+    cv_rect(0, 0, 240, 1, COL_BLUE_HI); cv_rect(0, 0, 1, 100, COL_BLUE_HI); cv_rect(0, 98, 240, 2, COL_BLUE_LO);
+    cv_rect(5, 5, 230, 90, glass);
+    for (i = 0; i < 6u; i++) {
+        int on = ms > 300 + (int32_t)i * 130;
+        uint32_t ch = (uint32_t)NAME[i] - 32u;
+        for (x = 0; x < 5u; x++) for (y = 0; y < 8u; y++)
+            if (y < 7u) cv_rect(15 + (int32_t)(i * 6u + x) * 6, 14 + (int32_t)y * 6, 5, 5, on && (DOTS[ch][x] >> y & 1u) ? COL_INK : ghost);
+    }
+    if (ms > 1150) { txt_c(120, 68, &FONT_XS, "HALFBOX SERIES   " APP_VERSION, COL_INK); }
+    cv_blit(0, 0);
+    cv_begin(240, 78, COL_BG);
+    metal(78, 100);
+    cv_rect(44, 4, 152, 70, COL_BLACK);
+    for (i = 0; i < 16u; i++) pal[i] = between(TUBE_RGB[i][0], TUBE_RGB[i][1], TUBE_RGB[i][2], TUBE_RGB[i][3], TUBE_RGB[i][4], TUBE_RGB[i][5], heat);
+    for (y = 0; y < TUBE_H; y++) for (x = 0; x < TUBE_W; x++) {
+        uint32_t q = y * TUBE_W + x, b = TUBE_PX[q >> 1];
+        uint16_t c = pal[q & 1u ? b & 15u : b >> 4];
+        cv_pset(64 + (int32_t)x, 10 + (int32_t)y, c); cv_pset(128 + (int32_t)x, 10 + (int32_t)y, c);
+    }
+    cv_blit(0, 100);
+    cv_begin(240, 62, COL_BG);
+    metal(62, 178);
+    cv_rect(0, 0, 240, 1, COL_PRINT);
+    for (i = 0; i < 16u; i++) {
+        key_(2 + (int32_t)i * 15, 5, 12, 15, 0u);
+        key_(3 + (int32_t)i * 14 + (int32_t)(i >> 2) * 4, 27, 12, 24, i < lit ? 2u : i == lit && ms > 700 ? 1u : 0u);
+    }
+    cv_blit(0, 178);
+}

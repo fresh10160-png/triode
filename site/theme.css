@@ -1,0 +1,44 @@
+/* TRIODE's pages: the instrument's own front. Blue metal, white print, a display, pale rubber keys lit red. SPDX-License-Identifier: MPL-2.0 */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(FONTS/Barlow-400.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(FONTS/Barlow-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(FONTS/BarlowSemiCondensed-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(FONTS/BarlowSemiCondensed-700.woff2) format("woff2"); }
+:root { --blue: #2c4a7e; --hi: #3f629a; --lo: #1c325c; --print: #eef2f8; --soft: #c9d6ea; --glass: #c6d1aa; --ink: #1a2214; --key: #d6d8d3; --keyd: #a9aca8; --lit: #ff4a28; --black: #0b0b0c; --amber: #ffb45a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: #0a0c10; }
+body { margin: 0; color: var(--print); font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"), linear-gradient(var(--hi), var(--blue) 46rem, #223d6c); }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3, .key, .tag, button { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0 0 1em; max-width: 60ch; }
+a { color: inherit; text-decoration-color: var(--lit); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.small { font-size: 15px; color: var(--soft); }
+/* a section: a printed line over it, its name in the white label the panel uses */
+.sec { border-top: 2px solid var(--print); padding: 0 0 26px; margin: 0; }
+.tag { display: inline-block; background: var(--print); color: #203a68; font-weight: 700; font-size: 20px; padding: 3px 14px 4px; margin: 0 0 18px; }
+.num { color: #b32a10; margin-right: 6px; }
+/* the display */
+.lcd { background: #050506; border-radius: 8px; padding: 8px; box-shadow: 0 1px 0 #6f8fc2, 0 -1px 0 #14244a; }
+.lcd canvas { display: block; width: 100%; background: var(--glass); border-radius: 3px; box-shadow: inset 0 3px 5px rgba(40, 50, 24, .5); }
+/* the window with the tubes: the same picture cold and lit, one over the other */
+.tubes { position: relative; background: #050506; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 2px #050506, 0 1px 0 #6f8fc2, 0 -1px 0 #14244a; }
+.tubes img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.tubes .hot { opacity: var(--heat, 1); transition: opacity .5s; }
+/* rubber keys */
+.key, button { font-weight: 700; font-size: 19px; line-height: 1.2; display: inline-block; min-height: 54px; padding: 15px 22px 14px; border: 0; border-radius: 6px; cursor: pointer; text-align: center; text-decoration: none; color: #1a1c1e;
+  background: linear-gradient(#e6e7e3, var(--key) 45%, #bfc2bd); box-shadow: 0 0 0 3px var(--black), inset 0 1px 0 #fff, inset 0 -3px 0 var(--keyd), 0 5px 6px 1px rgba(0, 0, 0, .35); }
+.key:hover, button:hover:not(:disabled) { background: linear-gradient(#f3f4f1, #e2e4df 45%, #cccfca); }
+.key.on, button.on { color: #2b0700; background: radial-gradient(ellipse at 50% 55%, #ffb092, #ff6d48 45%, var(--lit) 85%); box-shadow: 0 0 0 3px var(--black), inset 0 1px 0 #ffd2c2, inset 0 -3px 0 #c93215, 0 0 26px rgba(255, 82, 40, .55); }
+.key:active, button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 0 0 3px var(--black), inset 0 2px 3px rgba(0, 0, 0, .3); }
+button:disabled { opacity: .55; cursor: default; }
+/* sixteen steps, in fours */
+.row16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; } .row16 > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.row16 i { display: block; height: 34px; border-radius: 4px; background: linear-gradient(#e6e7e3, var(--key) 45%, #bfc2bd); box-shadow: 0 0 0 2px var(--black), inset 0 -2px 0 var(--keyd); }
+.row16 i.half { background: #ee9d86; } .row16 i.lit { background: radial-gradient(ellipse at 50% 55%, #ffc0a6, #ff6d48 45%, var(--lit) 85%); box-shadow: 0 0 0 2px var(--black), inset 0 -2px 0 #c93215, 0 0 14px rgba(255, 82, 40, .5); }
+/* the series' sign: a box, one half of it filled */
+.half { font-family: BarlowSC, Arial, sans-serif; font-weight: 700; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+.half svg { width: 25px; height: 25px; flex: none; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

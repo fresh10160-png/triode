@@ -923,11 +923,12 @@ static void input(void)
 void app_input_only(void) { input(); }
 #include "screen.h"
 
+void app_splash(void) { draw_intro(0); }                /* at power-on, before the sound is up */
 void app_ui_init(void)
 {
     touch_on(1);
     plat_usb_audio_full(1);
-    lcd_fill(0, 0, 240, 240, COL_BG);
+    intro_on = 1; intro_t0 = plat_ms();
     ui.redraw = 1;
 }
 static void speaker(void)                /* AUTO: while a phone or a computer records, the FM-1 itself rests */
@@ -940,8 +941,11 @@ static void speaker(void)                /* AUTO: while a phone or a computer re
 void app_frame(void)
 {
     static uint32_t last_step, last_scope, tube_t;
-    uint32_t now = plat_ms(), k, st;
+    uint32_t now = plat_ms(), k, st, asked = ui.redraw;
+    ui.redraw = 0;
     input();
+    if (intro_on && (ui.redraw || ui.keys || ui.btn || ui.msg_until || eng_playing() || now - intro_t0 >= INTRO_MS)) { intro_on = 0; asked = 1; }
+    ui.redraw |= (uint8_t)asked;
     for (k = 0; k < 24u && sysex_take(); k++) sysex_do();
     speaker();
     if (came) {                          /* the pattern asked for has come in */
@@ -961,6 +965,7 @@ void app_frame(void)
     if (led.k && now - led.t >= 1500u) { led.k = 0; ui.redraw = 1; }
     st = (uint32_t)eng_step() | (uint32_t)eng_playing() << 8;
     if (ui.steps && eng_playing() && P.len > 1u && !ui.kstep && 0) ui.bar = (uint8_t)(eng_step() / P.last);
+    if (intro_on) { draw_intro((int32_t)(now - intro_t0)); return; }
     if (ui.redraw) { ui.redraw = 0; draw_top(); draw_params(); draw_steps(); last_scope = now; last_step = st; }
     else if (st != last_step) { last_step = st; draw_steps(); }
     else if (now - last_scope >= 50u) { last_scope = now; draw_top(); }

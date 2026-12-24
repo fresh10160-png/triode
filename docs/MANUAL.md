@@ -1,6 +1,12 @@
 # TRIODE manual
 
+![The front panel, on the phone](img/phone-synth.png)
+
 ## On the FM-1
+
+![The FM-1's screen](img/fm1.png)
+
+Switched on, the tubes take two seconds to warm. It plays from the first moment, and anything you touch ends the picture.
 
 The first line shows the pattern and tempo, the next the part in hand and its sound, then what the four knobs do, then the
 sixteen steps.
@@ -35,7 +41,6 @@ numbers on the phone show which is which, a red lamp the section. A part key bri
 heard as you tap it.
 
 **The dial** turns the control you touched last, one step at a time.
-
 
 Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of its kind is.
 

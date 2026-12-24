@@ -22,6 +22,8 @@ run() {
     fi
 }
 run engine sh -c "$CC -O2 -w -DPLAT_HOST -Ibase/include -Iapp/dsp -o $OUT/engine_test tests/engine_test.c app/dsp/*.c -lm && $OUT/engine_test"
+# the update loader's screen: what it says and when, the keys and the tubes, on a model of the panel
+run update-screen sh -c "$CC -Wall -Wno-unused-function -fsanitize=address,undefined -Ibase/bsp/loader -Iapp/loader -o $OUT/ldr_screen_test tests/ldr_screen_test.c && $OUT/ldr_screen_test"
 run every-sound sh -c "$CC -O1 -g -w -DPLAT_HOST -Ibase/include -Iapp/dsp -fsanitize=address,undefined -fno-sanitize=shift -o $OUT/render tests/render.c app/dsp/*.c -lm && $OUT/render osc && $OUT/render fx"
 if [ -f $B/triode.fwsc ]; then
     run ota-entry sh -c "$CC -w -o $OUT/ota_test base/tests/ota_test.c && $OUT/ota_test $B/triode.fwsc"
