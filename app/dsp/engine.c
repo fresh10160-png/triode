@@ -574,6 +574,8 @@ static void seq_tick(uint32_t c)
 /* ------------------------------------------------------------------- block --- */
 static float work[1024] PLAT_POOL;       /* the effects' */
 #include "room.h"
+#include "warm.h"
+#define WARM 5.5f
 uint8_t eng_dry;
 static uint32_t cur; static uint8_t shared;
 void eng_share(void)                     /* after a render, when the app has done its own: this core takes what parts are left, and waits for the other */
@@ -626,7 +628,7 @@ void eng_render(float *l, float *r, uint32_t n)
                 for (i = 0; i < BLK; i++) { tl[i] += L[i]; tr[i] += R[i]; }
             }
             for (i = 0; i < BLK; i++) { hl[i] = ROOM * bus[cur].b[0][0][i]; hr[i] = ROOM * bus[cur].b[0][1][i]; }
-            if (!eng_dry) room_run(hl, hr, BLK, 0.11f, 0.08f);
+            if (!eng_dry) { static warm_t w; room_run(hl, hr, BLK, 0.11f, 0.08f); warm_run(&w, hl, hr, BLK, WARM); }
             tube_run(hl, hr, BLK, (float)eng_tube * (1.0f / 127.0f));
             for (i = 0; i < BLK; i += 2u) { scope[scope_w & 255u] = hl[i] + hr[i]; scope_w++; }
             for (s = 0, p = 0; p < NPT; p++) if (pt[p].on && pt[p].eg > 0.02f) s |= 1u << p;

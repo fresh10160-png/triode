@@ -422,7 +422,7 @@ static const char *prm_name(uint32_t k)
 {
     static const char *const N[NQ] = {"WAVE", "PITCH", "EG TIME", "PAN", "LEVEL", "AMP EG", "ROLL", "FX SEND", "FX SEL", "SPEED", "DEPTH", "TYPE", "DEST", "BPM SYNC", "OSC TYPE", "", "", "TUNE",
                                       "CUTOFF", "EG INT", "RESO", "DRIVE", "FILTER", "SWING", "ACCENT", "MOTION", "GLIDE", "MUTE", "SOUND", "", "", ""};
-    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS", "VOICED", "ROOM"};
+    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS", "VOICED", "FINISH"};
     uint32_t i = k & 0xFFu;
     if (k == Q(WAVE) && part < NDR) return "SOUND";
     if ((k & 0xF00u) == K_Q) { if (i == Q_ED1 || i == Q_ED2) return ED_NM[P.q[part][Q_OSC] & 15u][i == Q_ED2]; return N[i & 31u]; }

@@ -18,6 +18,7 @@ sixteen steps.
 | PRESET | the pattern (it changes at the pattern's end while playing); with SEL, eight at a time |
 | K1 to K4 | what the screen says; with SEL, finely |
 | GLO, fourth page | SPEAKER, VOICED (AUTO: the small loudspeaker spared what it cannot play, when no headphones are in; FLAT: never), VELOCITY, CLK OUT |
+| GLO, last page | FINISH (a small room and a soft curve over the whole mix, as it leaves the box; OFF: neither), ARP CTRL |
 | HOME, EDIT, ENV, LFO, FX, GLO | the pages; press again for the next one |
 | SEQ | the white keys become the sixteen steps, the first nine black keys choose the drums, the last two the synths and the accents |
 | hold a step | K1 note, K2 gate, K3 octave, K4 accent (synth parts) |
@@ -28,8 +29,8 @@ sixteen steps.
 | SEL + white key | mutes that part |
 | SAVE | first press: choose a place with PRESET and a name with K1 and K2; second press saves. SEL + SAVE brings back what was saved |
 
-With a drum in hand the first nine white keys are its pads. GLO, last page: whether the FM-1's own speaker rests while the phone
-listens (AUTO), clock out, velocity, and how the ribbon and slider share the arpeggiator.
+With a drum in hand the first nine white keys are its pads. GLO, fourth page: whether the FM-1's own speaker rests while the phone
+listens (AUTO), clock out, velocity; the last: how the ribbon and slider share the arpeggiator.
 
 ## On the phone
 
