@@ -6,6 +6,7 @@
 #include "patterns.h"
 #include "dsp/sounds.h"
 #include "dsp/spk.h"
+#include "dsp/out.h"
 #include "fastmath.h"
 
 #define P eng_pat
@@ -701,18 +702,12 @@ static void midi_in(void)
     }
     if (eng_ext() && !eng_playing() && frames - quiet > 88200u) eng_clock(0, 0);
 }
-static inline float top(float x)          /* no hard edge: from 0.8 up it leans in, 1.05 at most */
-{
-    float a = fm_fabsf(x), u;
-    if (a <= 0.8f) return x;
-    u = (a - 0.8f) * 4.0f; a = 0.8f + 0.25f * u / (1.0f + u);
-    return x < 0.0f ? -a : a;
-}
 static int32_t cap[2u * APP_BLOCK];
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n) { (void)lr; (void)n; return cap; }
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float l[APP_BLOCK], r[APP_BLOCK], ck, gain;
+    static out_t out;
     static uint8_t was;
     int vo;
     uint32_t i, on = (uint32_t)eng_playing();
@@ -722,11 +717,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     frames += n;
     vo = !spk_quiet && (set.voice == 1u || (set.voice == 0u && plat_headphones() != 1));
     dg = (want - gain) * (1.0f / (float)n);
-    for (i = 0; i < n; i++) {
-        float a = top(l[i]), b = top(r[i]);
-        cap[2u * i] = (int32_t)(a * full); cap[2u * i + 1u] = (int32_t)(b * full);  /* the cable gets the sound even while the speaker rests, and never the speaker's voicing */
-        if (!vo) { l[i] = a; r[i] = b; }  /* the speaker's limiter takes the peaks as they are */
-    }
+    out_run(&out, l, r, n, 1.0f);        /* the engine leaves the room (engine.c ROOM) */
+    for (i = 0; i < n; i++) { cap[2u * i] = (int32_t)(l[i] * full); cap[2u * i + 1u] = (int32_t)(r[i] * full); }  /* the cable gets the sound even while the speaker rests, and never the speaker's voicing */
     spk_run(l, r, n, vo);
     for (i = 0; i < n; i++) { gain += dg; lr[2u * i] = spk_quiet ? 0 : (int32_t)(l[i] * gain); lr[2u * i + 1u] = spk_quiet ? 0 : (int32_t)(r[i] * gain); }
     if (set.sync_out && !eng_ext()) {

@@ -9,7 +9,8 @@
 #include "fastmath.h"
 
 pat_t eng_pat;
-volatile uint8_t eng_tube = 40, eng_rec;
+#define ROOM 0.56f                        /* 5 dB kept over the mix for the peaks, before the tube: it is there for its colour, not to flatten the drums */
+volatile uint8_t eng_tube = 24, eng_rec;
 volatile uint16_t eng_mute, eng_solo;
 int (*eng_next)(pat_t *);
 int (*eng_cpu2_run)(void (*)(uint32_t), uint32_t);
@@ -568,7 +569,7 @@ void eng_render(float *l, float *r, uint32_t n)
                 if ((s == 0u && (ch == CH_12 || ch == CH_123)) || (s == 1u && (ch == CH_23 || ch == CH_123))) { tl = bus[0].b[2u + s][0]; tr = bus[0].b[2u + s][1]; }
                 for (i = 0; i < BLK; i++) { tl[i] += L[i]; tr[i] += R[i]; }
             }
-            for (i = 0; i < BLK; i++) { hl[i] = bus[0].b[0][0][i]; hr[i] = bus[0].b[0][1][i]; }
+            for (i = 0; i < BLK; i++) { hl[i] = ROOM * bus[0].b[0][0][i]; hr[i] = ROOM * bus[0].b[0][1][i]; }
             tube_run(hl, hr, BLK, (float)eng_tube * (1.0f / 127.0f));
             for (i = 0; i < BLK; i += 2u) { scope[scope_w & 255u] = hl[i] + hr[i]; scope_w++; }
             for (s = 0, p = 0; p < NPT; p++) if (pt[p].on && pt[p].eg > 0.02f) s |= 1u << p;
