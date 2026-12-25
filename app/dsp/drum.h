@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* A drum: one or two one-shots (dsp/smp.c, four bits a sample), each with its speed and its fall, through a low-pass and
+/* A drum: one or two one-shots (dsp/smp.c: four bits a sample; six on a logarithmic scale where there is noise in the sound), each with its speed and its fall, through a low-pass and
  * a push. The one-shots are CC0 recordings and circuits worked out on a computer: tools/samples/. */
 #pragma once
 #include <stdint.h>
-typedef struct { uint32_t at; uint16_t n, rate; uint8_t ix; } smp_t;     /* where, samples, their rate, the first step */
+typedef struct { uint32_t at; uint16_t n, rate; uint8_t ix; } smp_t;     /* where, samples, their rate, the first step; IX6: six bits a sample, IX6R: those from the end */
+#define IX6 254
+#define IX6R 253
 extern const smp_t SMP[];
 extern const uint8_t SMP_DATA[];
 typedef struct { uint8_t s1; int8_t p1; uint8_t d1, s2; int8_t p2; uint8_t d2, l2, lp, drv, lev; } drum_t;     /* pitch: quarter tones; falls and low-pass: 127 none; s2 255: none */
@@ -22,11 +24,21 @@ static const int16_t IMA_S[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 2
     2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818,
     18500, 20350, 22385, 24623, 27086, 29794, 32767};
 static const int8_t IMA_I[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+/* (101^(k/31) - 1) / 100: 27 dB over its own noise however loud, and that noise led under the sound's spectrum by the encoder (tools/samples/logq.py) */
+static const float LG6[32] = {0.000000f, 0.001605f, 0.003468f, 0.005630f, 0.008139f, 0.011051f, 0.014431f, 0.018352f, 0.022904f, 0.028186f, 0.034315f, 0.041429f, 0.049685f, 0.059266f, 0.070385f, 0.083290f, 0.098265f, 0.115645f, 0.135814f, 0.159221f, 0.186386f, 0.217911f, 0.254498f, 0.296957f, 0.346232f, 0.403417f, 0.469782f, 0.546800f, 0.636182f, 0.739912f, 0.860294f, 1.000000f};
 static inline float ima_next(splay_t *s)
 {
     uint32_t c;
     int32_t st, d;
     if (s->i >= s->n) return 0.0f;
+    if (s->ix >= IX6R) {
+        uint32_t k = s->ix == IX6R ? s->n - 1u - s->i : s->i;
+        const uint8_t *q = s->d + (k >> 2) * 3u;
+        s->i++;
+        k = (k & 3u) * 6u;
+        c = ((uint32_t)q[k >> 3] | (uint32_t)(k < 18u ? q[(k >> 3) + 1u] : 0u) << 8) >> (k & 7u) & 63u;
+        return c & 32u ? -LG6[c & 31u] : LG6[c];
+    }
     c = s->d[s->i >> 1] >> ((s->i & 1u) << 2) & 15u;
     s->i++;
     st = IMA_S[s->ix];

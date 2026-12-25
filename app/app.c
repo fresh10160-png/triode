@@ -133,7 +133,7 @@ static uint32_t user_len(uint32_t s)
     if (!d || d[0] != 'T' || d[1] != 'R' || d[2] != 'D' || d[3] != 'Q') return 0;
     n = (uint32_t)d[4] | (uint32_t)d[5] << 8;
     c = (uint32_t)d[8] | (uint32_t)d[9] << 8 | (uint32_t)d[10] << 16 | (uint32_t)d[11] << 24;
-    return n && n <= 4084u && sum32(d + 12, n) == c ? n : 0;
+    return n && n <= (USER_BEHIND(s) ? HALF - 12u : 4084u) && sum32(d + 12, n) == c ? n : 0;
 }
 static int pat_read(int32_t n, pat_t *p)
 {
@@ -173,17 +173,28 @@ static void pat_ask(int32_t n)           /* at the pattern's end, or now when no
 static uint8_t secbuf[4096] PLAT_POOL;
 static int pat_save(uint32_t s)
 {
-    uint32_t sec = USER_AT(s), i, n, c;
+    uint32_t sec = USER_AT(s) & ~4095u, i, n, c, mate = USER_FRONT(s) ? s + 7u : USER_BEHIND(s) ? s - 7u : s, room = 4084u, from = USER_BEHIND(s) ? HALF : 0u;
+    uint8_t *b = secbuf + from;
     scratch = P;
     pat_trim(&scratch);
     for (i = 0; i < 4096u; i++) secbuf[i] = 0xFF;
-    n = pat_pack(&scratch, secbuf + 12, 4084u);
+    if (USER_BEHIND(s)) { room = HALF - 12u; if (user_len(mate) > HALF - 12u) return -3; }      /* the one before it reaches into this half */
+    n = pat_pack(&scratch, b + 12, room);
     if (!n) return -2;
-    c = sum32(secbuf + 12, n);
-    secbuf[0] = 'T'; secbuf[1] = 'R'; secbuf[2] = 'D'; secbuf[3] = 'Q'; secbuf[4] = (uint8_t)n; secbuf[5] = (uint8_t)(n >> 8); secbuf[6] = secbuf[7] = 0;
-    for (i = 0; i < 4u; i++) secbuf[8u + i] = (uint8_t)(c >> (8u * i));
+    if (mate != s && user_len(mate)) {   /* the sector's other pattern stays */
+        const uint8_t *d = plat_data(USER_AT(mate));
+        uint8_t *m = secbuf + (HALF - from);
+        if (USER_FRONT(s) && n > HALF - 12u) return -3;
+        for (i = 0; i < user_len(mate) + 12u; i++) m[i] = d[i];
+    }
+    c = sum32(b + 12, n);
+    b[0] = 'T'; b[1] = 'R'; b[2] = 'D'; b[3] = 'Q'; b[4] = (uint8_t)n; b[5] = (uint8_t)(n >> 8); b[6] = b[7] = 0;
+    for (i = 0; i < 4u; i++) b[8u + i] = (uint8_t)(c >> (8u * i));
     if (plat_data_erase(sec)) return -1;
-    for (i = 0; i < n + 12u; i += 256u) if (plat_data_write(sec + i, secbuf + i, 256u)) return -1;
+    for (i = 0; i < 4096u; i += 256u) {
+        for (c = 0; c < 256u && secbuf[i + c] == 0xFFu; c++) {}
+        if (c < 256u && plat_data_write(sec + i, secbuf + i, 256u)) return -1;
+    }
     return user_len(s) == n ? 0 : -1;
 }
 static int save_to(uint32_t s)
@@ -192,7 +203,7 @@ static int save_to(uint32_t s)
     int r = pat_save(s);
     pat_name((int32_t)(s + NFACT), t);
     if (r == 0) { ui.pat = ui.want = (int32_t)(s + NFACT); ui.dirty = 0; orig = P; app_say("SAVED", t); }
-    else app_say("NOT SAVED", r == -2 ? "TOO MUCH MOTION" : "FLASH ERROR");
+    else app_say("NOT SAVED", r == -3 ? "TOO LONG FOR IT" : r == -2 ? "TOO MUCH MOTION" : "FLASH ERROR");
     return r;
 }
 /* a song: the next pattern is put ready while one plays */
@@ -471,7 +482,7 @@ static int sysex_take(void)
 /* ------------------------------------------------------------------- phone --- */
 static uint32_t phone, ph_sync;          /* the USB session it said hello in; the bytes of a whole pattern sent */
 static uint8_t ph_ack, ph_acked, ph_saved, spk_quiet, ph_arp;
-#define PH_VER 4u
+#define PH_VER 5u                         /* 5: B24 .. B30 lie elsewhere than before */
 static int ph_on(void) { return phone && phone == plat_usb_session(); }
 static uint32_t ph_head(uint8_t *f, uint8_t cmd) { f[0] = 0xF0; f[1] = 0x7D; f[2] = 0x54; f[3] = 0x52; f[4] = cmd; return 5; }
 static int ph_send(uint8_t *f, uint32_t n) { f[n++] = 0xF7; return plat_sysex_room() >= n + 8u && plat_sysex_send(f, n) == 0; }

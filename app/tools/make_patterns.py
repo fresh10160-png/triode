@@ -16,7 +16,7 @@ def place(n):
     if n.startswith('RM'): return -7
     if n.startswith('HH'): return -8.5 if n.endswith('O') else -10
     if n.startswith('Rid'): return -12
-    if n.startswith(('Crs', 'Rev')): return -8
+    if n.startswith(('Crs', 'Rev')): return -10
     if n.startswith(('Shak', 'Cab', 'Tamb', 'Slei', 'Trian')): return -13
     return -7.5
 CAT = {'BASS': -1.5, 'LEAD': -4.5, 'PLUCK': -5., 'CHORD': -4.5, 'PAD': -8., 'KEYS': -5., 'FX': -9.}

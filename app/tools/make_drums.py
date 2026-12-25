@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""app/dsp/smp.c and drums.c: the one-shots of app/tools/samples/shots at four bits a sample, and from app/tools/drums.txt what
+"""app/dsp/smp.c and drums.c: the one-shots of app/tools/samples/shots at four or six bits a sample (SOURCES.tsv says which: six where a
+sound is noisy, four bits would put sand under it), and from app/tools/drums.txt what
 each of the 207 names plays of them: one-shot, quarter tones, fall, a second one the same with its level, low-pass, push, level.
 Without --samples (the synth waves need tools/samples/fetch.sh) only drums.c is made, from the one-shots' names in smp.c."""
 import os, re, subprocess, sys
@@ -11,13 +12,17 @@ if '--samples' in sys.argv:
     sys.path.insert(0, sdir); os.chdir(sdir)
     import numpy as np
     from adpcm import encode
+    import logq
+    REV = {'revcrsh': 'crs991', 'revsd1': 'sd994', 'revsd2': 'sdambi1'}      # played from the end: no bytes of their own
     used = {r[1].split()[0] for r in R} | {r[1].split()[3] for r in R}
     out, dat = [], bytearray()
     for l in open('shots/SOURCES.tsv'):
-        n, r = l.split('\t')[:2]; r = int(r)
-        if n not in used: continue
+        n, r, _, bits = l.rstrip('\n').split('\t'); r = int(r)
+        if n not in used and n not in REV.values(): continue
         y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', 'shots/%s.flac' % n, '-f', 'f32le', '-'], capture_output=True, check=True).stdout, 'f4').astype(float)
-        c, ix, snr = encode(y); out.append((n, len(dat), len(y), r, ix)); dat += bytes((c[0::2] | c[1::2] << 4).astype(np.uint8))
+        if bits == '6': c, _, snr = logq.enc(y, 6); out.append((n, len(dat), len(y), r, 254)); dat += bytes(c); print('%s %.0f' % (n, snr), end='  '); continue
+        c, ix, snr = encode(y); out.append((n, len(dat), len(y), r, ix)); dat += bytes((c[0::2] | c[1::2] << 4).astype(np.uint8)); print('%s (4) %.0f' % (n, snr), end='  ')
+    at = {o[0]: o for o in out}; out += [(k,) + at[v][1:4] + (253,) for k, v in REV.items()]
     from tones import T_
     tn = []
     for n, (y, ls, r, root, dk) in T_.items():

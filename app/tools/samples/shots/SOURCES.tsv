@@ -1,125 +1,92 @@
-bddark	22050	models.py bd99 {'f': 51.953, 'amt': 1.214, 'tp': 0.017, 'd': 0.274, 'shape': 0.945, 'click': 0.160, 'snap': 0.007}
-bd991	22050	models.py sweep {'a': np.float64(249.168), 'b': 73.887, 'tp': 0.041, 'd': 0.358, 'ln': 0.7, 'fm': 0, 'fr': 1.418}
-bd992	22050	models.py bd99 {'f': 53.993, 'amt': 1.806, 'tp': 0.069, 'd': 0.404, 'shape': 0.129, 'click': 0.788, 'snap': 0.009}
-bdsyn2	29400	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-kick.flac
-bdsyn7	22050	models.py bd99 {'f': 40.206, 'amt': 5.929, 'tp': 0.052, 'd': 0.251, 'shape': 0.922, 'click': 1.303, 'snap': 0.001}
-bdsyn8	12000	models.py bd99 {'f': 56.568, 'amt': 2.836, 'tp': 0.074, 'd': 0.748, 'shape': 0.055, 'click': 0.378, 'snap': 0.001}
-bdsyn10	22050	models.py bd99 {'f': 48.165, 'amt': 7.668, 'tp': 0.008, 'd': 0.779, 'shape': 0.670, 'click': 0.591, 'snap': 0.006}
-bddist1	32000	models.py zap {'a': 354.508, 'b': 50.846, 'tp': 0.021, 'd': 0.287, 'fm': 0.299, 'fr': 0.623, 'q': 0.631, 'n': 0.335, 'sq': 0.155}
-bddist3	32000	models.py zap {'a': 332.871, 'b': 58.873, 'tp': 0.023, 'd': 0.248, 'fm': 0.386, 'fr': 1.978, 'q': 2.523, 'n': 0.243, 'sq': 0.115}
-bd882	12000	models.py bd88 {'f': 50.834, 'd': 1.993, 'tone': 0.564, 'bend': 1.484}
-bddigi	32000	models.py zap {'a': 314.433, 'b': 67.481, 'tp': 0.018, 'd': 0.078, 'fm': 0.467, 'fr': 0.492, 'q': 0.327, 'n': 0.220, 'sq': 0.057}
-bdddd1	22050	meadowlark-factory-library/Drums - One Shot/Kicks/Snappy/Kickmess Snappy 3.wav
-bdddd2	32000	models.py zap {'a': 394.641, 'b': 59.239, 'tp': 0.005, 'd': 0.05, 'fm': 0.201, 'fr': 0.739, 'q': 0.236, 'n': 0.262, 'sq': 0.055}
-bdlynn	29400	fetch.sh raw/drum_heavy_kick.flac
-bdsoft	22050	sfzinstruments/karoryfer.unruly-drums: /k20/oh/rr1/kick_clean_vl7_rr1.flac
-bdrnb	22050	models.py bd99 {'f': 52.138, 'amt': 1.284, 'tp': 0.041, 'd': 0.467, 'shape': 0.482, 'click': 0.921, 'snap': 0.005, 'ln': 0.9}
-bigbreak	12000	vcsl/Struck_Membranophones__Bass_Drum_3_-_Legacy__bdrum3_p_rr1.wav
-sd991	32000	models.py sd99 {'f': 200.809, 'tone': 0.932, 'snap': 1.137, 'd': 0.217, 'dn': 0.276, 'br': 13117.727}
-sd992	32000	models.py sd99 {'f': 244.791, 'tone': 0.250, 'snap': 1.148, 'd': 0.145, 'dn': 0.301, 'br': 5338.165}
-sd994	32000	fourzerosix/SAMPire machines (made by its code): sp404/sp404-snare2.flac
-sd881	32000	models.py sd99 {'f': 194.224, 'tone': 0.336, 'snap': 0.831, 'd': 0.100, 'dn': 0.157, 'br': 9421.340}
-sd882	32000	models.py sd99 {'f': 228.484, 'tone': 0.298, 'snap': 1.005, 'd': 0.078, 'dn': 0.222, 'br': 13218.947}
-sd883	32000	sfzinstruments/karoryfer.frankensnare: /20m_basic/top/sn_vl7_rr1.flac
-sdsyn1	32000	models.py sd99 {'f': 165.697, 'tone': 0.684, 'snap': 1.088, 'd': 0.144, 'dn': 0.237, 'br': 12287.073}
-sdsyn2	32000	models.py sd88 {'f': 156.891, 'tone': 0.426, 'snap': 1.085, 'd': 0.100, 'dn': 0.346}
-sd77	22050	sfzinstruments/karoryfer.unruly-drums: /s14/top/rr1/s14_center_vl8_rr1.flac
-sdlynn	32000	uzu-drumkit/sd/10_sd_switchangel-bounce-2.wav
-sddisco	32000	vcsl/Struck_Membranophones__Legacy_Snares__drum3_marching__snare3_fff_rr1.wav
-sddry1	32000	vcsl/Struck_Membranophones__Snare_Drum,_Modern_2__Snare3M_HitSN_v5_rr2_Mid.wav
-sddry2	32000	vcsl/Struck_Membranophones__Legacy_Snares__OldSnare__snare_mf4.wav
-sddry3	32000	sfzinstruments/karoryfer.unruly-drums: /s13/btm/rr1/s13_center_vl8_rr1.flac
-sddry6	32000	sfzinstruments/karoryfer.frankensnare: /20m_basic/oh/sn_vl7_rr1.flac
-sdambi1	22050	sfzinstruments/karoryfer.unruly-drums: /s22/btm/rr1/s22_edge_vl7_rr1.flac
-sdpicl1	32000	sfzinstruments/karoryfer.unruly-drums: /s14/btm/rr1/s14_rcshank_vl4_rr1.flac
-sdcrckl	32000	sfzinstruments/karoryfer.frankensnare: /symp_80s/btm/sn_vl4_rr1.flac
-sdbrk4	32000	sfzinstruments/karoryfer.unruly-drums: /s13/ohl/rr1/s13_b_center_vl6_rr1.flac
-sddnb	32000	sfzinstruments/karoryfer.unruly-drums: /s22/ohr/rr1/s22_b_edge_vl5_rr1.flac
-sdclap1	32000	sfzinstruments/karoryfer.unruly-drums: /s13/ohl/rr1/s13_rimshot_vl6_rr1.flac
-sdclap2	32000	sfzinstruments/karoryfer.unruly-drums: /s22/ohr/rr1/s22_rctip_vl4_rr1.flac
-sdrnb3	29400	sfzinstruments/karoryfer.unruly-drums: /s13/btm/rr1/s13_b_center_vl7_rr1.flac
-sdrnb4	32000	sfzinstruments/karoryfer.frankensnare: /20m_basic/oh/sn_vl7_rr1.flac
-sdrnb5	32000	fetch.sh raw/w_se_btm.wav
-rmambi1	32000	sfzinstruments/karoryfer.frankensnare: /13b_basic/btm/ss_vl4_rr1.flac
-rmambi2	32000	sfzinstruments/karoryfer.frankensnare: /14s_basic/top/ss_vl4_rr1.flac
-rmddd	32000	sfzinstruments/karoryfer.frankensnare: /13b_basic/oh/ss_vl5_rr1.flac
-rmlynn	32000	sfzinstruments/karoryfer.frankensnare: /10_basic/top/ss_vl4_rr1.flac
-rm88	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tr808/rs.wav
-clp991	32000	models.py clap {'fc': 1441.386, 'q': 1.780, 'gap': 0.008, 'tail': 0.337, 'n3': 2, 'br': 0.263}
-clprnb1	32000	models.py clap {'fc': 1441.386, 'q': 1.780, 'gap': 0.008, 'tail': 0.337, 'n3': 2, 'br': 0.263}
-hh991c	44100	fetch.sh raw/hat_mess.flac
-hh992c	44100	fourzerosix/SAMPire machines (made by its code): dr110/dr110-hat.flac
-hh992h	44100	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-hat.flac
-hh992o	32000	uzu-drumkit/oh/12_oh_switchangel.wav
-hh993c	44100	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-hat2.flac
-hh88c	44100	models.py metal {'d': np.float64(0.098), 'f': 1.282, 'lo': 7179.205, 'q': 0.510, 'cut': 7199.749, 'noise': 0.737}
-hh88o	32000	models.py metal {'d': np.float64(0.688), 'f': 0.876, 'lo': 7328.287, 'q': 1.579, 'cut': 8956.434, 'noise': 0.283}
-hhsyn1c	44100	models.py metal {'d': np.float64(0.032), 'f': 1.063, 'lo': 5644.733, 'q': 1.040, 'cut': 6295.167, 'noise': 0.025}
-hhsyn1h	44100	models.py metal {'d': np.float64(0.088), 'f': 1.099, 'lo': 8085.684, 'q': 0.881, 'cut': 8342.079, 'noise': 0.028}
-hhsyn2c	44100	fourzerosix/SAMPire machines (made by its code): sp1200/sp1200-hat2.flac
-hhsyn3c	44100	fetch.sh raw/hat_hier.flac
-hhnrm1o	29400	fetch.sh raw/c_ho.wav
-hhnrm2c	32000	sfzinstruments/karoryfer.unruly-drums: /h14/cl/rr1/hh_tight_tip_vl4_rr1.flac
-hhcrspc	44100	sfzinstruments/karoryfer.unruly-drums: /h14/cl/rr1/hh_tight_tip_vl5_rr1.flac
-hhcrspo	32000	vcsl/Struck_Idiophones__Hi-Hat_Cymbal__HiHat_HitOC_rr5_Mid.wav
-hholdc	44100	fourzerosix/SAMPire machines (made by its code): linndrum/linndrum-hat.flac
-hhlynnc	32000	sfzinstruments/karoryfer.unruly-drums: /h14/ohl/rr1/hh_tight_tip_vl6_rr1.flac
-rid991	29400	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-crash.flac
-ridkpr	29400	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-crash.flac
-ridedg1	29400	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): virtuosity/rd.wav
-ridjazz	29400	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): virtuosity/rd.wav
-crs991	29400	uzu-drumkit/cr/10_cr_switchangel.wav
-tom88	22050	synthesizer-percussion/samples/HighTom02-02.flac
-tomsimm	29400	models.py tom {'f': 204.066, 'd': 0.636, 'b': 0.399, 'nl': 0.368, 'tp': 0.036, 'ln': 0.9}
-tomnrmh	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): spclub/ht.wav
-tomnrmf	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): spacoustic/lt.wav
-bnglo1	22050	vcsl/Struck_Membranophones__Bongos__BongoL_HitMuted2_v1_rr2_Mid.wav
-bnglo2	29400	vcsl/Struck_Membranophones__Bongos__BongoH_Hit1_v3_rr2_Mid.wav
-cnghi2	29400	world-percussion/samples/Darbuka/tak_02_01.flac
-cnglo2	32000	world-percussion/samples/Darbuka/pa_03_03.flac
-cnglynh	29400	world-percussion/samples/Darbuka/tak_02_02.flac
-cnglynl	22050	vcsl/Struck_Membranophones__Bongos__BongoL_Hit1_v1_rr1_Mid.wav
-timbhi2	29400	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): unruly/mt.wav
-timblo1	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): virtuosity/mt.wav
-timbrim	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): unruly/p3.wav
-claves	32000	models.py block {'f': 2313.151, 'r': 1.973, 'k': 0.021, 'd': 0.013, 'n': 0.153, 'b': 0.137, 'g': 0.828}
-cowbell	32000	vcsl/Struck_Idiophones__Cowbells__Cowbell1_Hit_v2_rr1_Mid.wav
-chachabl	32000	vcsl/Struck_Idiophones__Cowbells__Cowbell1_Hit_v2_rr1_Mid.wav
-mambobel	32000	vcsl/Struck_Idiophones__Cowbells__Cowbell2_Muted_v3_rr1_Mid.wav
-agogo	32000	vcsl/Struck_Idiophones__Agogo_Bells__Legacy__agogoBell2_mp_2.wav
-triangle	32000	vcsl/Struck_Idiophones__Triangles__Triangle1_Hit_v2_rr2_Mid.wav
-tambouri	32000	vcsl/Struck_Idiophones__Tambourine_5_-_Legacy__tamb3_rr5.wav
-junk1	32000	vcsl/Struck_Idiophones__Anvil__Anvil_Hit3_v2_rr1_Mid.wav
-sleighbl	32000	vcsl/Struck_Idiophones__Sleigh_Bells__sleighbell2_hit_loud.wav
-cabasa1	32000	vcsl/Struck_Idiophones__Cabasa__Cabasa1_Rub_v1_rr1_Mid.wav
-cabasa2	32000	vcsl/Struck_Idiophones__Cabasa__Cabasa1_Rub_v1_rr1_Mid.wav
-guiros	32000	vcsl/Struck_Idiophones__Guiro__Guiro_Hit_rr1_Mid.wav
-guirol	32000	vcsl/Struck_Idiophones__Guiro__Guiro_Med_rr1_Mid.wav
-wbldddh	32000	sfzinstruments/karoryfer.unruly-drums: /s22/ohr/rr1/s22_sstick_vl5_rr1.flac
-whistle	22050	models.py pea {'f': 2622.635, 'r': 1.094, 'am': 62.170, 'dp': 0.522, 'n': 0.733, 'ln': 0.650, 'fm': 0.013}
-bayaghe	22050	fetch.sh raw/tabla_ghe6.flac
-bayamt1	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tabla/ch.wav
-bayamt2	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tabla/p1.wav
-tblatin	32000	fetch.sh raw/tabla_tas1.flac
-tblamt1	32000	fetch.sh raw/tabla_te1.flac
-tblamt2	32000	fetch.sh raw/tabla_tas1.flac
-djmb1b	29400	world-percussion/samples/Darbuka/doom_01_03.flac
-djmb2a	22050	vcsl/Struck_Membranophones__Conga__Quinto_HitFM1_v2_rr2_Sum.wav
-taikorm	32000	sfzinstruments/karoryfer.frankensnare: /14d_basic/top/ss_vl5_rr1.flac
-tsuzumi	32000	vcsl/Struck_Membranophones__Darbuka__Darbuka_2_hit_vl1_rr1.wav
-gtrwah	32000	fetch.sh raw/elec_beep.flac
-zap1	32000	models.py zap {'a': 953.369, 'b': 41.269, 'tp': 0.061, 'd': 0.489, 'fm': 0.157, 'fr': 0.524, 'q': 0.022, 'n': 0.175, 'sq': 0.485}
-zap2	32000	models.py zap {'a': 3275.537, 'b': 375.046, 'tp': 0.007, 'd': 0.061, 'fm': 4.953, 'fr': 0.591, 'q': 1.423, 'n': 0.156, 'sq': 0.636}
-synperc1	32000	fetch.sh raw/elec_twip.flac
-synperc2	32000	vcsl/Struck_Idiophones__Woodblock__wood_click2_mp.wav
-synperc3	32000	fetch.sh raw/elec_twip.flac
-synperc4	29400	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): bigrusty/ht.wav
-synperc5	22050	models.py block {'f': 710.219, 'r': 1.562, 'k': 0.845, 'd': 0.049, 'n': 0.319, 'b': 0.001, 'g': 1.228}
-synperc6	32000	models.py two {'f1': 175.273, 'r': 2.581, 'b': 0.370, 'd1': 0.070, 'd2': 0.017, 'bend': 1.292, 'tb': 0.014, 'fm': 2.359, 'n': 0.670, 'dn': 0.010, 'lo': 2398.922}
-revbd	22050	models.py zap {'a': 325.775, 'b': 51.872, 'tp': 0.026, 'd': 0.219, 'fm': 0.314, 'fr': 1.106, 'q': 0.430, 'n': 0.248, 'sq': 0.115}
-revsd1	22050	models.py sd99 {'f': 216.887, 'tone': 0.877, 'snap': 0.602, 'd': 0.137, 'dn': 0.354, 'br': 9707.285}
-revsd2	22050	vcsl/Struck_Membranophones__Legacy_Snares__drum3_marching__snare3_fff_rr1.wav
-revcrsh	22050	fourzerosix/SAMPire machines (made by its code): sp1200/sp1200-crash.flac
-scratch1	29400	fetch.sh raw/vinyl_scratch.flac
-scratch2	32000	fetch.sh raw/vinyl_scratch.flac
-scratch3	32000	fetch.sh raw/vinyl_scratch.flac
+bddark	22050	models.py bd99 {'f': 51.953, 'amt': 1.214, 'tp': 0.017, 'd': 0.274, 'shape': 0.945, 'click': 0.160, 'snap': 0.007}	4
+bd991	22050	models.py sweep {'a': np.float64(249.168), 'b': 73.887, 'tp': 0.041, 'd': 0.358, 'ln': 0.7, 'fm': 0, 'fr': 1.418}	4
+bd992	22050	models.py bd99 {'f': 53.993, 'amt': 1.806, 'tp': 0.069, 'd': 0.404, 'shape': 0.129, 'click': 0.788, 'snap': 0.009}	4
+bdsyn2	29400	fourzerosix/SAMPire machines (made by its code): mpc60/mpc60-kick.flac	4
+bdsyn7	22050	models.py bd99 {'f': 40.206, 'amt': 5.929, 'tp': 0.052, 'd': 0.251, 'shape': 0.922, 'click': 1.303, 'snap': 0.001}	4
+bdsyn8	12000	models.py bd99 {'f': 56.568, 'amt': 2.836, 'tp': 0.074, 'd': 0.748, 'shape': 0.055, 'click': 0.378, 'snap': 0.001}	4
+bdsyn10	22050	models.py bd99 {'f': 48.165, 'amt': 7.668, 'tp': 0.008, 'd': 0.779, 'shape': 0.670, 'click': 0.591, 'snap': 0.006}	4
+bddist1	32000	models.py zap {'a': 354.508, 'b': 50.846, 'tp': 0.021, 'd': 0.287, 'fm': 0.299, 'fr': 0.623, 'q': 0.631, 'n': 0.335, 'sq': 0.155}	4
+bddist3	32000	models.py zap {'a': 332.871, 'b': 58.873, 'tp': 0.023, 'd': 0.248, 'fm': 0.386, 'fr': 1.978, 'q': 2.523, 'n': 0.243, 'sq': 0.115}	4
+bd882	12000	models.py bd88 {'f': 50.834, 'd': 1.993, 'tone': 0.564, 'bend': 1.484}	4
+bddigi	32000	models.py zap {'a': 314.433, 'b': 67.481, 'tp': 0.018, 'd': 0.078, 'fm': 0.467, 'fr': 0.492, 'q': 0.327, 'n': 0.220, 'sq': 0.057}	4
+bdddd1	22050	meadowlark-factory-library/Drums - One Shot/Kicks/Snappy/Kickmess Snappy 3.wav	4
+bdddd2	32000	models.py zap {'a': 394.641, 'b': 59.239, 'tp': 0.005, 'd': 0.05, 'fm': 0.201, 'fr': 0.739, 'q': 0.236, 'n': 0.262, 'sq': 0.055}	4
+bdlynn	29400	fetch.sh raw/drum_heavy_kick.flac	4
+bdsoft	22050	sfzinstruments/karoryfer.unruly-drums: /k20/oh/rr1/kick_clean_vl7_rr1.flac	4
+bdrnb	22050	models.py bd99 {'f': 52.138, 'amt': 1.284, 'tp': 0.041, 'd': 0.467, 'shape': 0.482, 'click': 0.921, 'snap': 0.005, 'ln': 0.9}	4
+bigbreak	12000	vcsl/Struck_Membranophones__Bass_Drum_3_-_Legacy__bdrum3_p_rr1.wav	4
+sd994	32000	fourzerosix/SAMPire machines (made by its code): sp404/sp404-snare2.flac	6
+sd882	32000	models.py sd99 {'f': 228.484, 'tone': 0.298, 'snap': 1.005, 'd': 0.078, 'dn': 0.222, 'br': 13218.947}	6
+sd883	32000	sfzinstruments/karoryfer.frankensnare: /20m_basic/top/sn_vl7_rr1.flac	6
+sdsyn1	32000	models.py sd99 {'f': 165.697, 'tone': 0.684, 'snap': 1.088, 'd': 0.144, 'dn': 0.237, 'br': 12287.073}	6
+sdsyn2	32000	models.py sd88 {'f': 156.891, 'tone': 0.426, 'snap': 1.085, 'd': 0.100, 'dn': 0.346}	4
+sd77	22050	sfzinstruments/karoryfer.unruly-drums: /s14/top/rr1/s14_center_vl8_rr1.flac	4
+sddry1	32000	vcsl/Struck_Membranophones__Snare_Drum,_Modern_2__Snare3M_HitSN_v5_rr2_Mid.wav	6
+sddry2	32000	vcsl/Struck_Membranophones__Legacy_Snares__OldSnare__snare_mf4.wav	6
+sdambi1	22050	sfzinstruments/karoryfer.unruly-drums: /s22/btm/rr1/s22_edge_vl7_rr1.flac	6
+sdpicl1	32000	sfzinstruments/karoryfer.unruly-drums: /s14/btm/rr1/s14_rcshank_vl4_rr1.flac	6
+sdbrk4	32000	sfzinstruments/karoryfer.unruly-drums: /s13/ohl/rr1/s13_b_center_vl6_rr1.flac	6
+sddnb	32000	sfzinstruments/karoryfer.unruly-drums: /s22/ohr/rr1/s22_b_edge_vl5_rr1.flac	6
+sdrnb3	29400	sfzinstruments/karoryfer.unruly-drums: /s13/btm/rr1/s13_b_center_vl7_rr1.flac	6
+rmambi1	32000	sfzinstruments/karoryfer.frankensnare: /13b_basic/btm/ss_vl4_rr1.flac	6
+rm88	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tr808/rs.wav	6
+clp991	32000	models.py clap {'fc': 1441.386, 'q': 1.780, 'gap': 0.008, 'tail': 0.337, 'n3': 2, 'br': 0.263}	6
+clprnb1	32000	models.py clap {'fc': 1441.386, 'q': 1.780, 'gap': 0.008, 'tail': 0.337, 'n3': 2, 'br': 0.263}	6
+tom88	22050	synthesizer-percussion/samples/HighTom02-02.flac	4
+tomsimm	29400	models.py tom {'f': 204.066, 'd': 0.636, 'b': 0.399, 'nl': 0.368, 'tp': 0.036, 'ln': 0.9}	4
+tomnrmh	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): spclub/ht.wav	4
+tomnrmf	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): spacoustic/lt.wav	4
+bnglo1	22050	vcsl/Struck_Membranophones__Bongos__BongoL_HitMuted2_v1_rr2_Mid.wav	4
+cnglynh	29400	world-percussion/samples/Darbuka/tak_02_02.flac	6
+cnglynl	22050	vcsl/Struck_Membranophones__Bongos__BongoL_Hit1_v1_rr1_Mid.wav	4
+timblo1	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): virtuosity/mt.wav	4
+claves	32000	models.py block {'f': 2313.151, 'r': 1.973, 'k': 0.021, 'd': 0.013, 'n': 0.153, 'b': 0.137, 'g': 0.828}	6
+cowbell	32000	vcsl/Struck_Idiophones__Cowbells__Cowbell1_Hit_v2_rr1_Mid.wav	6
+chachabl	32000	vcsl/Struck_Idiophones__Cowbells__Cowbell1_Hit_v2_rr1_Mid.wav	6
+agogo	32000	vcsl/Struck_Idiophones__Agogo_Bells__Legacy__agogoBell2_mp_2.wav	4
+junk1	32000	vcsl/Struck_Idiophones__Anvil__Anvil_Hit3_v2_rr1_Mid.wav	6
+guiros	32000	vcsl/Struck_Idiophones__Guiro__Guiro_Hit_rr1_Mid.wav	6
+whistle	22050	models.py pea {'f': 2622.635, 'r': 1.094, 'am': 62.170, 'dp': 0.522, 'n': 0.733, 'ln': 0.650, 'fm': 0.013}	4
+bayaghe	22050	fetch.sh raw/tabla_ghe6.flac	6
+bayamt1	32000	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tabla/ch.wav	4
+bayamt2	22050	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): tabla/p1.wav	4
+tblamt1	32000	fetch.sh raw/tabla_te1.flac	6
+djmb1b	29400	world-percussion/samples/Darbuka/doom_01_03.flac	6
+djmb2a	22050	vcsl/Struck_Membranophones__Conga__Quinto_HitFM1_v2_rr2_Sum.wav	4
+taikorm	32000	sfzinstruments/karoryfer.frankensnare: /14d_basic/top/ss_vl5_rr1.flac	6
+tsuzumi	32000	vcsl/Struck_Membranophones__Darbuka__Darbuka_2_hit_vl1_rr1.wav	4
+gtrwah	32000	fetch.sh raw/elec_beep.flac	6
+zap2	32000	models.py zap {'a': 3275.537, 'b': 375.046, 'tp': 0.007, 'd': 0.061, 'fm': 4.953, 'fr': 0.591, 'q': 1.423, 'n': 0.156, 'sq': 0.636}	6
+synperc1	32000	fetch.sh raw/elec_twip.flac	6
+synperc2	32000	vcsl/Struck_Idiophones__Woodblock__wood_click2_mp.wav	6
+synperc5	22050	models.py block {'f': 710.219, 'r': 1.562, 'k': 0.845, 'd': 0.049, 'n': 0.319, 'b': 0.001, 'g': 1.228}	6
+synperc6	32000	models.py two {'f1': 175.273, 'r': 2.581, 'b': 0.370, 'd1': 0.070, 'd2': 0.017, 'bend': 1.292, 'tb': 0.014, 'fm': 2.359, 'n': 0.670, 'dn': 0.010, 'lo': 2398.922}	4
+revbd	22050	models.py zap {'a': 325.775, 'b': 51.872, 'tp': 0.026, 'd': 0.219, 'fm': 0.314, 'fr': 1.106, 'q': 0.430, 'n': 0.248, 'sq': 0.115}	4
+scratch1	29400	fetch.sh raw/vinyl_scratch.flac	4
+scratch3	32000	fetch.sh raw/vinyl_scratch.flac	6
+triangle	32000	vcsl/Struck_Idiophones__Triangles__Legacy__2__triangle2_hit_mp.wav	6
+tambouri	44100	vcsl/Struck_Idiophones__Tambourine_4_-_Legacy__tamb2_rr1.wav +3	6
+hh991c	44100	fetch.sh raw/hat_cab.flac -3	6
+sleighbl	44100	vcsl/Struck_Idiophones__Sleigh_Bells__sleighbell2_hit_2.wav	6
+shaker1	44100	vcsl/Struck_Idiophones__Cabasa__Cabasa1_Rub_v1_rr1_Mid.wav	6
+hh992c	44100	fetch.sh raw/hat_tap.flac +3	6
+shaker2	44100	vcsl/Struck_Idiophones__Cabasa__Cabasa1_Hit_rr1_Mid.wav	6
+hh992o	44100	DanCrane78/dancrane78.github.io drums/packs (CC0 packs): spclub/cy.wav	6
+hh88c	44100	models.py metal {'d': np.float64(0.085), 'f': 0.891, 'lo': 6838.183, 'q': 0.616, 'cut': 5578.373, 'noise': 0.513} +3	6
+hhsyn1c	44100	models.py metal {'d': np.float64(0.036), 'f': 0.825, 'lo': 8467.465, 'q': 0.491, 'cut': 9451.123, 'noise': 0.120} -3	6
+hhsyn1h	44100	models.py metal {'d': np.float64(0.129), 'f': 1.295, 'lo': 5563.148, 'q': 1.115, 'cut': 6685.782, 'noise': 0.558} +3	6
+hhsyn2c	44100	uzu-drumkit/hh/13_hh_switchangel.wav +3	6
+hhsyn3c	44100	synthesizer-percussion/samples/ClosedHiHat02-01.flac	6
+hhnrm1c	44100	fetch.sh raw/drum_cymbal_closed.flac +3	6
+hhnrm1o	44100	vcsl/Struck_Idiophones__Hi-Hat_Cymbal__HiHat_HitO_rr2_Mid.wav	6
+hhcrspo	44100	fourzerosix/SAMPire machines (made by its code): sp1200/sp1200-crash.flac -3	6
+hhlynnc	44100	fetch.sh raw/drum_cymbal_closed.flac	6
+rid992	32000	fetch.sh raw/w_sp.wav +3	6
+ridjazz	32000	vcsl/Struck_Idiophones__Suspended_Cymbal_2__susCymb2_hit_bell_f1.wav -3	6
+hh991o	44100	vcsl/Struck_Idiophones__Hi-Hat_Cymbal__HiHat_HitLoose_rr1_Mid.wav -3	6
+hh992h	44100	uzu-drumkit/hh/14_hh_mot4i.wav +3	6
+hh88o	44100	oramics/sampled or smpldsnds/drum-machines, analog rhythm box: cr-78/cr-78-cymbal.flac -3	6
+ridedg2	32000	sfzinstruments/karoryfer.unruly-drums: /r20/oh/rr1/ride_brush_vl4_rr1.flac -3	6
+crs991	32000	fetch.sh raw/w_cr.wav	6
+wbldddh	32000	sfzinstruments/karoryfer.unruly-drums: /s22/ohr/rr1/s22_sstick_vl5_rr1.flac	4
+zap1	22050	models.py zap {'a': 953.369, 'b': 41.269, 'tp': 0.061, 'd': 0.489, 'fm': 0.157, 'fr': 0.524, 'q': 0.022, 'n': 0.175, 'sq': 0.485}	4

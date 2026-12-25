@@ -83,7 +83,7 @@ object Emx {
 class Moves(private val link: Link, private val sleep: (Long) -> Unit, private val step: (String) -> Unit) {
     private fun wait(ms: Int, ok: () -> Boolean): Boolean { var t = 0; while (!ok()) { if (t >= ms) return false; sleep(20); t += 20 }; return true }
     /** slot and pattern; null: the FM-1 is not there or stopped answering */
-    fun read(): List<Pair<Int, ByteArray>>? { val s = link.status ?: return null; if (!wait(4000) { link.live && link.named }) return null; link.play(0); val was = s.pat; val n = (s.fact until s.fact + s.user).filter { link.used[it] }; val out = ArrayList<Pair<Int, ByteArray>>()
+    fun read(places: IntRange = 0..127): List<Pair<Int, ByteArray>>? { val s = link.status ?: return null; if (!wait(4000) { link.live && link.named }) return null; link.play(0); val was = s.pat; val n = (s.fact until s.fact + s.user).filter { link.used[it] && it - s.fact in places }; val out = ArrayList<Pair<Int, ByteArray>>()
         for ((i, k) in n.withIndex()) { step("KEEPING YOUR PATTERNS: ${i + 1} OF ${n.size}"); link.select(k); var b: ByteArray? = null; if (!wait(4000) { b = link.holds(k); b != null }) return null; out += k - s.fact to b!! }
         link.select(was); return out }
     /** back into the same places, or the free ones when there are fewer now; how many went in */

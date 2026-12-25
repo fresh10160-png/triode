@@ -42,8 +42,9 @@ class MainActivity : Activity(), Host {
     /** what the user made, off the FM-1 before anything is written over it, and onto this phone as well */
     private fun keepOwn(fw: Fw): List<Pair<Int, ByteArray>> { val s = link.status; if (s == null || !link.live) return emptyList()
         if (s.dirty) store("LAST " + Pattern.name(synchronized(link) { link.pat }), synchronized(link) { link.pat.copyOf() }, true)
-        if (s.version >= 3 && fw === inside) return emptyList()                 // from 0.4 on they stay where they are
-        val l = Moves(link, { Thread.sleep(it) }) { panel.firmware(it, 0, true) }.read() ?: return emptyList(); for ((k, b) in l) store("B%02d ".format(k + 1) + Pattern.name(b), b, true); return l }
+        if (s.version >= 5 && fw === inside) return emptyList()                 // from 0.5 on they stay where they are
+        val l = Moves(link, { Thread.sleep(it) }) { panel.firmware(it, 0, true) }.read(if (s.version >= 3 && fw === inside) 23..29 else 0..127) ?: return emptyList()      // 0.4's B24 to B30 lay where the sounds are now
+        for ((k, b) in l) store("B%02d ".format(k + 1) + Pattern.name(b), b, true); return l }
     private fun store(name: String, b: ByteArray, over: Boolean = false): String { val n = name.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "PATTERN" }; var s = n; var i = 2; while (!over && File(lib, "$s.trd").exists()) s = "$n ${i++}"; File(lib, "$s.trd").writeBytes(b); return s }
     /** patterns of a Korg EMX-1: one goes straight onto the panel, a bank onto the phone's shelf */
     private fun emx(l: List<Emx.Got>) { if (l.size == 1) { val g = l[0]; store("EMX " + Pattern.name(g.pat), g.pat, true); take(g.pat); return }
