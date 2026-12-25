@@ -7,6 +7,7 @@
 <title>TRIODE: a tube groovebox from an FM-1 and a phone</title>
 <meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one tube groovebox over a USB cable. Free and open source.">
 <meta name="theme-color" content="#3f629a">
+<link rel="icon" href="img/icon.png">
 <meta property="og:title" content="TRIODE">
 <meta property="og:description" content="An FM-1 and an Android phone as one tube groovebox.">
 <meta property="og:url" content="https://fresh10160-png.github.io/triode/">
@@ -59,6 +60,8 @@ button:disabled { opacity: .55; cursor: default; }
 .half svg { width: 25px; height: 25px; flex: none; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* a version not yet tried on the real thing says so first */
+.test { border: 2px solid currentColor; border-radius: 6px; padding: 12px 16px; margin: 0 0 24px; max-width: 60ch; }
 
 header .wrap { padding-top: 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
@@ -93,11 +96,12 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
 <header><div class="wrap">
   <div class="top"><a class="half" href="#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="https://github.com/fresh10160-png/triode">Source</a></div>
   <div class="front">
-    <div class="lcd"><canvas id="lcd" role="img" aria-label="TRIODE 0.4.2"></canvas></div>
-    <div class="tubes" id="tubes"><img src="img/tubes-cold.webp" alt="Two tubes behind a slot, glowing" width="900" height="420"><img class="hot" src="img/tubes-hot.webp" alt="" width="900" height="420"></div>
+    <div class="lcd"><canvas id="lcd" role="img" aria-label="TRIODE 0.5.0"></canvas></div>
+    <div class="tubes" id="tubes"><img src="img/tubes-cold.webp" alt="Two tubes behind a slot, glowing" width="1100" height="458"><img class="hot" src="img/tubes-hot.webp" alt="" width="1100" height="458"></div>
   </div>
   <h1>A tube groovebox in two halves</h1>
   <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from an older TRIODE, install it from the new app and not from this page: the app carries your patterns over. The version before it: <a href="app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/triode/issues">issues</a>.</p>
   <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
   <img class="hero" src="img/triode.jpg" width="1600" height="1091" alt="TRIODE, FM-1 plus phone: the front panel on a phone and the FM-1's screen beside it, lit in the dark">
 </div></header>
@@ -111,11 +115,14 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
   <section class="sec" id="watch"><h2 class="tag">Watch</h2>
     <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/triode.mp4"></video>
     <p class="small">Twenty-seven seconds. All of the music is TRIODE. Both screens were filmed from the same performance, in the simulator.</p>
+    <h3 style="margin:26px 0 10px;font-size:22px">Filament: an electro house track, from an empty pattern</h3>
+    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="https://ungiftedkids.github.io/img/triode.jpg" width="1280" height="720" src="https://ungiftedkids.github.io/video/triode-tutorial.mp4"></video>
+    <p class="small">Eight steps in a minute and a half: drums, a dirty bass that slides, a rave chord into the delay, a voice, the tubes, then the break and the drop.</p>
   </section>
   <section class="sec"><h2 class="tag">Put it together</h2>
     <div class="steps">
       <div><h3><span class="num" style="color:var(--amber)">1</span> Firmware</h3><p>Put TRIODE on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div>
-      <div><h3><span class="num" style="color:var(--amber)">2</span> App</h3><p>Android 8 or newer. It can also install the firmware by itself, over the same cable.</p><a class="key" href="app/TRIODE-0.4.2.apk" download>Download the app</a></div>
+      <div><h3><span class="num" style="color:var(--amber)">2</span> App</h3><p>Android 8 or newer. It can also install the firmware by itself, over the same cable.</p><a class="key" href="app/TRIODE-0.5.1.apk" download>Download the app</a></div>
       <div><h3><span class="num" style="color:var(--amber)">3</span> Cable</h3><p>Join the two with USB-C and open the app. The panel comes alive with the pattern on the FM-1.</p><a class="key" href="manual/">Read the manual</a></div>
     </div>
   </section>
@@ -135,19 +142,21 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     <dt>Measured</dt><dd>The tubes' curve, and the main oscillators' harmonics, on recordings of an EMX-1. The filter has the original's slope, 12 dB an octave.</dd>
     <dt>Estimated</dt><dd>Cutoff in hertz, the drive's curve, EG and LFO times, and the inside of the effects. No EMX-1 was at hand.</dd>
     <dt>Not Korg's</dt><dd>None of its samples, patterns or code are in it. The drums are <a href="https://github.com/fresh10160-png/triode/blob/main/app/tools/samples/shots/SOURCES.tsv">public domain recordings</a> and worked-out circuits, the patterns its own.</dd>
-    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Version 0.4.2 has not been confirmed on a real FM-1 yet.</dd>
+    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Version 0.5.0 has not been confirmed on a real FM-1 yet.</dd>
   </dl></section>
   <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</h2>
     <p>Old grooveboxes, rebuilt as two halves. The FM-1 is one half of the box: the sound, the keys, four knobs. The phone is the other: the whole front panel, as the original had it. Free, open, one box at a time.</p>
     <div class="boxes">
       <a href="https://fresh10160-png.github.io/apm5/"><b>APM-5</b><span class="small">After the Yamaha AN200 of 2001</span></a>
       <a href="#lcd"><b>TRIODE</b><span class="small">After the Korg EMX-1 of 2003. You are here.</span></a>
+      <a href="https://fresh10160-png.github.io/next-8/"><b>NEXT-8</b><span class="small">After the Roland MC-303 of 1996. A test version.</span></a>
     </div>
+    <p style="margin-top:20px">They live in <a href="https://ungiftedkids.github.io/">fresh's playground for ungifted kids</a>, with a wavetable synth and a tape recorder.</p>
   </section>
 </main>
 <footer><div class="wrap">
-  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/triode">Source</a><a href="firmware/triode-0.4.2.fwsc">triode-0.4.2.fwsc</a></nav>
-  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Korg, EMX-1, Yamaha, AN200, M-VAVE and FM-1 are names of their owners. TRIODE is not affiliated with any of them.</p>
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/triode">Source</a><a href="firmware/triode-0.5.0.fwsc">triode-0.5.0.fwsc</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Korg, EMX-1, Yamaha, AN200, Roland, MC-303, M-VAVE and FM-1 are names of their owners. TRIODE is not affiliated with any of them.</p>
 </div></footer>
 <script>
 /* the panel's parts, drawn: the display's letters (5 x 8 points, as in the firmware), the steps, the tubes' heat. SPDX-License-Identifier: MPL-2.0 */
@@ -162,7 +171,7 @@ function steps(el) { el.innerHTML = Array(4).fill("<div>" + "<i></i>".repeat(4) 
 
 const $ = i => document.getElementById(i), still = matchMedia("(prefers-reduced-motion: reduce)").matches, tb = $("tubes");
 /* the start, as on the FM-1: the name letter by letter while the tubes warm */
-tb.style.setProperty("--heat", still ? 1 : 0); let n = still ? 6 : 0; const say = () => lcd($("lcd"), ["TRIODE".slice(0, n), n < 6 ? "" : "VERSION 0.4.2"], 15); say();
+tb.style.setProperty("--heat", still ? 1 : 0); let n = still ? 6 : 0; const say = () => lcd($("lcd"), ["TRIODE".slice(0, n), n < 6 ? "" : "VERSION 0.5.0"], 15); say();
 if (!still) { const t = setInterval(() => { n++; say(); tb.style.setProperty("--heat", n / 6); if (n >= 6) clearInterval(t); }, 190); }
 /* twelve patterns, twelve keys; the tubes follow what is heard */
 const D = [["A02 AcidTube", "ACID, 130"], ["A01 TubeHous", "HOUSE, 124"], ["A07 Warehous", "TECHNO, 136"], ["A05 DeepDub", "DUB TECHNO"], ["A15 Hoover92", "RAVE, 142"], ["A23 VoxBox", "FORMANTS"], ["A09 Jungle 1", "JUNGLE, 172"], ["A17 SynPop83", "SYNTH POP, 112"], ["A12 TranceUp", "TRANCE, 138"], ["A03 BoomBap1", "BOOM BAP, 90"], ["A26 PixelRun", "CHIP"], ["A04 Trap 808", "TRAP, 142"]], SEG = 7.8 + 6000 / 44100, a = $("audio"), keys = []; let cur = -1;
