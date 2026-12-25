@@ -3,7 +3,8 @@
 [![TRIODE: the front panel on a phone, the FM-1's screen beside it. Watch the film, 27 seconds](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
 
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
-alone too, the phone is the front panel. The second of the HALFBOX series, after [APM-5](https://github.com/fresh10160-png/apm5):
+alone too, the phone is the front panel. The second of the HALFBOX series, after [APM-5](https://github.com/fresh10160-png/apm5) and before
+[NEXT-8](https://github.com/fresh10160-png/next-8):
 old grooveboxes rebuilt as two halves.
 
 **[Install](https://fresh10160-png.github.io/triode/install/)** the firmware and the app from one page ·
