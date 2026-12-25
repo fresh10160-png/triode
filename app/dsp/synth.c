@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
+#define DRUM_ELSEWHERE
 #include "synth.h"
 #include "fastmath.h"
 #include "pcm.h"
@@ -580,17 +581,7 @@ void sv_run(sv_t *v, float *out, uint32_t osc, uint32_t wave, float semis, float
         v->s1 = s1; v->s2 = s2; v->s3 = v->s4 = 0.0f;
     }
     v->g = g; v->k = k; v->dr = dr;
-    /* down to 44.1 kHz: a half-band of eleven taps */
-    {
-        float t[N2 + 10u];
-        for (i = 0; i < 10u; i++) t[i] = v->hz[i];
-        for (i = 0; i < N2; i++) t[i + 10u] = x[i];
-        for (i = 0; i < 10u; i++) v->hz[i] = t[i + N2];
-        for (i = 0; i < CT; i++) {
-            const float *q = t + 2u * i;
-            out[i] = 0.5f * q[5] + 0.3045f * (q[4] + q[6]) - 0.0672f * (q[2] + q[8]) + 0.0127f * (q[0] + q[10]);
-        }
-    }
+    { float t[HB_DN + N2]; hb_down(v->hz, x, CT, out, t); }      /* down to 44.1 kHz */
 }
 const char *pcm_name(uint32_t w);
 const char *pcm_name(uint32_t w) { return PCM_NAME[w < 76u ? w : 0u]; }

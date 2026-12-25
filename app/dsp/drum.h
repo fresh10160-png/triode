@@ -3,6 +3,7 @@
  * a push. The one-shots are CC0 recordings and circuits worked out on a computer: tools/samples/. */
 #pragma once
 #include <stdint.h>
+#include "hb.h"
 typedef struct { uint32_t at; uint16_t n, rate; uint8_t ix; } smp_t;     /* where, samples, their rate, the first step; IX6: six bits a sample, IX6R: those from the end */
 #define IX6 254
 #define IX6R 253
@@ -12,18 +13,27 @@ typedef struct { uint8_t s1; int8_t p1; uint8_t d1, s2; int8_t p2; uint8_t d2, l
 typedef struct { const uint8_t *d; uint32_t i, n; int32_t pred, ix; float h[4], f, inc, a, da; } splay_t;
 typedef struct {
     splay_t s[2];
-    float pm, lp, z1, z2, dr, lev;
+    float pm, lp, z1, z2, dr, lev, hu[HB_UP], hd[HB_DN];
     uint8_t on;
 } dvoice_t;
+#ifndef DRUM_FN
+#define DRUM_FN static                   /* engine.c has the code, for itself and for synth.c, which says DRUM_ELSEWHERE */
+#endif
+#ifdef DRUM_ELSEWHERE
+extern const int16_t IMA_S[89];
+extern const int8_t IMA_I[8];
+void drum_on(dvoice_t *v, const drum_t *d, float r);
+void drum_run(dvoice_t *v, float *out, int n);
+#else
 #ifndef DR_EXP2
 #include "fastmath.h"
 #define DR_EXP2(x) fm_exp2f(x)
 #endif
-static const int16_t IMA_S[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
+DRUM_FN const int16_t IMA_S[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
     143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878,
     2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818,
     18500, 20350, 22385, 24623, 27086, 29794, 32767};
-static const int8_t IMA_I[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+DRUM_FN const int8_t IMA_I[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
 /* (101^(k/31) - 1) / 100: 27 dB over its own noise however loud, and that noise led under the sound's spectrum by the encoder (tools/samples/logq.py) */
 static const float LG6[32] = {0.000000f, 0.001605f, 0.003468f, 0.005630f, 0.008139f, 0.011051f, 0.014431f, 0.018352f, 0.022904f, 0.028186f, 0.034315f, 0.041429f, 0.049685f, 0.059266f, 0.070385f, 0.083290f, 0.098265f, 0.115645f, 0.135814f, 0.159221f, 0.186386f, 0.217911f, 0.254498f, 0.296957f, 0.346232f, 0.403417f, 0.469782f, 0.546800f, 0.636182f, 0.739912f, 0.860294f, 1.000000f};
 static inline float ima_next(splay_t *s)
@@ -63,18 +73,19 @@ static void splay_on(splay_t *s, uint32_t k, int p, int d, float lev, float r)
     for (j = 1; j < 4; j++) s->h[j] = ima_next(s);
     s->f = 0.0f; s->inc = (float)m->rate * (1.0f / 44100.0f) * v; s->a = lev; s->da = dr_fall(d, v);
 }
-static void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed */
+DRUM_FN void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed */
 {
     splay_on(&v->s[0], d->s1, d->p1, d->d1, 1.0f, r);
     if (d->s2 != 255u) splay_on(&v->s[1], d->s2, d->p2, d->d2, (float)(d->l2 * d->l2) * (1.0f / 8064.5f), r); else v->s[1].a = 0.0f;
     v->lp = d->lp >= 127u ? 0.0f : DR_EXP2((float)d->lp * (7.0f / 127.0f)) * 130.0f * (6.2831853f / 44100.0f) * (r > 1.0f ? r : 1.0f);
     if (v->lp > 0.9f) v->lp = 0.9f;
     v->z1 = v->z2 = 0.0f; v->pm = 1.0f;
+    if (d->drv) { int j; for (j = 0; j < (int)HB_UP; j++) v->hu[j] = 0.0f; for (j = 0; j < (int)HB_DN; j++) v->hd[j] = 0.0f; }
     v->dr = d->drv ? 1.0f + (float)(d->drv * d->drv) * (11.0f / 16129.0f) : 0.0f;
     v->lev = (float)d->lev * (1.0f / 100.0f);
     v->on = 1;
 }
-static void drum_run(dvoice_t *v, float *out, int n)             /* adds n samples */
+DRUM_FN void drum_run(dvoice_t *v, float *out, int n)             /* adds n samples */
 {
     float t[32], lv = 0.0f;
     int i, k;
@@ -104,10 +115,14 @@ static void drum_run(dvoice_t *v, float *out, int n)             /* adds n sampl
         }
         if (v->dr > 0.0f) {
             float g = v->dr, q = 1.0f / (0.45f + 0.55f * (g > 3.0f ? 1.0f : g * (27.0f + g * g) / (27.0f + 9.0f * g * g)));
-            for (i = 0; i < m; i++) { float x = t[i] * g, y; x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; y = x * x; t[i] = x * (27.0f + y) / (27.0f + 9.0f * y) * q; }
+            float u[64], w[HB_DN + 64u];                    /* pushed at twice the rate */
+            hb_up(v->hu, t, (uint32_t)m, u, w);
+            for (i = 0; i < 2 * m; i++) { float x = u[i] * g, y; x = x > 3.0f ? 3.0f : x < -3.0f ? -3.0f : x; y = x * x; u[i] = x * (27.0f + y) / (27.0f + 9.0f * y) * q; }
+            hb_down(v->hd, u, (uint32_t)m, t, w);
         }
         for (i = 0; i < m; i++) out[i] += t[i] * v->lev;
         out += m; n -= m;
     }
     if (lv < 1e-4f) v->on = 0;
 }
+#endif

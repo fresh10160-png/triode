@@ -2,6 +2,7 @@
 /* A synth part: one of sixteen oscillators, a filter of four types with drive, an amplifier. Twice the sample rate. */
 #pragma once
 #include "engine.h"
+#include "hb.h"
 #include "drum.h"
 #define N2 (2u * CT)
 #define COMB 4096u                       /* the comb's line: 21 Hz at 88.2 kHz */
@@ -15,7 +16,7 @@ typedef struct {
     int16_t *comb;
     float s1, s2, s3, s4, g, k, dr;      /* the filter */
     float amp;                           /* how loud it was last: a silent one starts afresh */
-    float hz[10];                        /* decimation */
+    float hz[HB_DN];                     /* decimation */
     float pt, pw;                        /* PCM: seconds since the start, the attack noise */
     uint8_t on, osc, wave, first, chn;
     int8_t ch[4];
