@@ -1,5 +1,9 @@
 # TRIODE
 
+> **Version 0.5.0 is a test version.** It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet.
+> Coming from an older TRIODE, install it from the new app and not from this page: the app carries your patterns over. Before it: [0.4.2](https://fresh10160-png.github.io/triode/app/TRIODE-0.4.2.apk), with [its firmware](https://fresh10160-png.github.io/triode/firmware/triode-0.4.2.fwsc).
+> Please report what goes wrong in the [issues](https://github.com/fresh10160-png/triode/issues).
+
 [![TRIODE: the front panel on a phone, the FM-1's screen beside it. Watch the film, 27 seconds](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
 
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays

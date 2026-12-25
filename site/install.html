@@ -2,6 +2,7 @@
 <header><div class="wrap">
   <div class="top"><a class="half" href="../#halfbox">{{MARK}}HALFBOX</a><a href="../">TRIODE</a></div>
   <h1>Install TRIODE</h1>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from an older TRIODE, install it from the new app and not from this page: the app carries your patterns over. The version before it: <a href="../app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="../firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
   <div class="upd" aria-hidden="true">
     <div class="lcd"><canvas id="lcd"></canvas></div>
     <div class="tubes" id="tubes" style="--heat:0"><img src="../img/tubes-cold.webp" alt="" width="1100" height="458"><img class="hot" src="../img/tubes-hot.webp" alt="" width="1100" height="458"></div>
@@ -36,7 +37,7 @@
   <section class="sec"><h2 class="tag"><span class="num">2</span>App, on the Android phone</h2>
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
     <p class="go"><a class="key" id="appkey" href="../app/{{APK}}" download>Download the app</a></p>
-    <p class="small sum">Version {{VERSION}}, {{APKSIZE}} MB. SHA-256: <code>{{APKSHA}}</code></p>
+    <p class="small sum">It carries firmware {{VERSION}}. {{APKSIZE}} MB. SHA-256: <code>{{APKSHA}}</code></p>
   </section>
   <section class="sec"><h2 class="tag"><span class="num">3</span>Join them</h2>
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app: the panel lights up with the pattern on the FM-1.</p>
