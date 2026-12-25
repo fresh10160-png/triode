@@ -5,7 +5,7 @@ kick) and packed by the firmware's own dsp/pat.c."""
 import math, sys
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from eng import *; from sounds import S; from make_sounds import sound
-DN = [l.split('\t')[0] for l in open(os.path.join(here, 'drums.txt')) if l.strip()]
+DN = [l.split('\t')[0].strip() for l in open(os.path.join(here, 'drums.txt')) if l.strip()]
 FX = 'rev bpmd sdly mdly grain cho pha ring talk pitch comp dist deci eq lpf hpf'.split()
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 def note(s): return 12 * (int(s[-1]) + 1) + SEMI[s[0]] + s.count('#') - s[1:].count('b')
@@ -22,7 +22,7 @@ def place(n):
 CAT = {'BASS': -1.5, 'LEAD': -4.5, 'PLUCK': -5., 'CHORD': -4.5, 'PAD': -8., 'KEYS': -5., 'FX': -9.}
 OUT = []
 class P_:
-    def __init__(s, name, bpm, bars=1, swing=50, loud=-19., **k):
+    def __init__(s, name, bpm, bars=1, swing=50, loud=-24., **k):
         s.p = blank(); p = s.p; s.nm = 0; s.at = {}; s.want = loud
         for i, c in enumerate('%-8s' % name): p.name[i] = ord(c)
         p.bpm10 = round(bpm * 10); p.len = bars; p.swing = swing
@@ -153,7 +153,7 @@ p.y('S2', 'FunkGtr', '. . G3 . . . G3 . . . . . F3 . . . | . . G3 . . . G3 . . B
 p.y('S3', 'DistLead', R(48) + ' | . . . . . . . . G4 - - - F4~ - D4 -', fx=1); p.y('S4', 'OrchHit', 'G3 ' + R(31) + ' | G3 ' + R(15) + ' Bb3 . . Bb3 . . C4 ' + R(9), fx=1)
 p.e(1, 'rev', 40, 42).e(2, 'pha', 50, 70).e(3, 'dist', 60, 80)
 
-p = P_('Ambient1', 84, 4, loud=-22.)
+p = P_('Ambient1', 84, 4, loud=-27.)
 p.d('D1', 'BD-Soft', 'x...............', -3).d('D3', 'SynPerc3', '......x.......................x.', -4, pan=-30, fx=2).d('D4', 'Triangle', '....................x...........', pan=26, fx=2).d('D7B', 'Rid-Edg1', '........x.......', -2, fx=1)
 p.y('S1', 'WarmPad', ' '.join(H(a, 16) for a in ('D3', 'A2', 'Bb2', 'F3')), 5, fx=1); p.y('S2', 'GlassPad', H('A3', 32) + ' ' + H('F3', 32), 3, fx=3)
 p.y('S3', 'Glass', 'A4 . . D5 . . E5 . . . A5 . . . . . | . . C5 . . E5 . . G4 . . . . . . . | D5 . . F5 . . A5 . . . C6 . . . . . | . . A4 . . C5 . . F4 . . . . . . .', 1, fx=2, pan=16)
@@ -174,7 +174,7 @@ p.y('S2', 'HouseOrg', '. . . C4 . . . . . . C4 . . . . . | . . . Ab3 . . . . . .
 p.y('S4', 'Pizzicat', R(32) + ' | C5 . . Eb5 . . G5 . . Eb5 . . C5 . . . | C5 . . Eb5 . . Ab5 . . G5 . . F5 . D5 .', fx=2, pan=18)
 p.e(1, 'rev', 36, 40).e(2, 'bpmd', 88, 52).e(3, 'pha', 30, 40)
 
-p = P_('LoFi Tea', 78, 4, 60, loud=-20.5)
+p = P_('LoFi Tea', 78, 4, 60, loud=-25.5)
 p.d('D1', 'BD-Jazz', 'X.....xx..x.....X......x..x.....').d('D2', 'SD-Bras1', '....x.......x...', -1).d('D3', 'SD-Crckl', '....x.......x..x', -7).d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D7B', 'Rid-Jazz', 'x.....x.x.....x.')
 p.y('S1', 'Upright', 'Eb2 . . . . . Eb2 . . . Bb1 . . . . . | Ab1 . . . . . Ab1 . . . Db2 . . . D2 . | Eb2 . . . . . G2 . . . Bb2 . . . . . | Ab1 . . . . . C2 . . . Bb1 . . . D2 .', 1)
 p.y('S2', 'PianoChd', H('Eb4', 5) + ' . . . . . ' + H('Eb4', 3) + ' . . . | ' + H('Ab3', 5) + ' . . . . . ' + H('Bb3', 3) + ' . . .', 1, fx=3, mod=('tri', 'pitch', 44, 9))
@@ -269,14 +269,14 @@ p.y('S1', 'SubSaw', 'C2 - . . . . C2 . . . . G1 Bb1 . . . | C2 - . . . . C2 . . 
 p.y('S3', 'MuteTpt', '. . . . . . . . G4 - - Bb4~ - - C5 - | - - - - ' + R(12) + ' | . . . . . . . . C5 - - Eb5~ - - D5 - | - - - - B4 - - - ' + R(8), 1, fx=2, mod=('tri', 'pitch', 58, 7)); p.y('S4', 'E Piano', '. . Eb4 . . G4 . . . . . . . . . . | . . Eb4 . . G4 . . Bb4 . . . . . . .', -2, fx=2, pan=-16)
 p.e(1, 'rev', 70, 48).e(2, 'bpmd', 95, 48).e(3, 'pha', 30, 50)
 
-p = P_('PWM Pads', 100, 4, loud=-20.5)
+p = P_('PWM Pads', 100, 4, loud=-25.5)
 p.d('D1', 'BD-88 1', 'x.......x..x....').d('D2', 'RM-88', '....x.......x..x', fx=2).d('D6A', 'HH-88 C', '..x...x...x...x.').d('D4', 'Clp-88 1', '............x...', -4, fx=1)
 C4 = lambda *a: ' '.join(H(x, 16) for x in a)
 p.y('S1', 'DeepSine', C4('A1', 'F1', 'C2', 'G1'), 0); p.y('S2', 'JunoPad', C4('E4', 'F4', 'E4', 'D4'), 3, fx=3); p.y('S3', 'JunoPad', C4('C4', 'C4', 'G3', 'B3'), 3, fx=3, pan=-24); p.y('S4', 'JunoPad', C4('A3', 'A3', 'C4', 'G3'), 3, fx=3, pan=24)
 p.y('S5', 'Harp', 'A4 . E5 . C5 . . . B4 . E5 . . . . . | A4 . F5 . C5 . . . A4 . C5 . . . . . | G4 . E5 . C5 . . . G5 . E5 . . . . . | G4 . D5 . B4 . . . D5 . G5 . . . . .', 1, fx=2)
 p.e(1, 'rev', 80, 54).e(2, 'bpmd', 88, 56).e(3, 'cho', 30, 56)
 
-p = P_('DroneLab', 70, 4, loud=-22.)
+p = P_('DroneLab', 70, 4, loud=-27.)
 p.y('S1', 'Reese', H('D2', 64), 0, fx=1); p.y('S2', 'SweepPad', H('A3', 32) + ' ' + H('G3', 32), 4, fx=3); p.y('S3', 'Wind', H('D4', 64), -2, fx=1); p.y('S4', 'CombFX', '. . . . D4 ' + R(27) + ' | . . . . . . . . . . A3 ' + R(21), 1, fx=2); p.y('S5', 'Choir', R(32) + ' ' + H('D5', 16) + ' ' + H('C5', 16), 2, fx=1)
 p.d('D4', 'Taiko-Op', 'x' + '.' * 63, 2, fx=1).e(1, 'rev', 120, 84).e(2, 'mdly', 92, 74).e(3, 'pha', 10, 60)
 
