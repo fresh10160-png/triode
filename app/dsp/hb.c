@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "hb.h"
+#include "hot.h"
 static const float HBC[7] = {0.313747f, -0.093636f, 0.044764f, -0.022360f, 0.010385f, -0.004099f, 0.001199f};
-void hb_up(float *h, const float *x, uint32_t n, float *o, float *t)      /* n in, 2 n out; h: HB_UP floats that stay; t: room for HB_UP + n */
+HOT void hb_up(float *h, const float *x, uint32_t n, float *o, float *t)      /* n in, 2 n out; h: HB_UP floats that stay; t: room for HB_UP + n */
 {
     uint32_t i;
     for (i = 0; i < HB_UP; i++) t[i] = h[i];
@@ -13,7 +14,7 @@ void hb_up(float *h, const float *x, uint32_t n, float *o, float *t)      /* n i
         o[2u * i + 1u] = q[7];
     }
 }
-void hb_down(float *h, const float *x, uint32_t n, float *o, float *t)    /* 2 n in, n out (o may be x); h: HB_DN floats that stay; t: room for HB_DN + 2 n */
+HOT void hb_down(float *h, const float *x, uint32_t n, float *o, float *t)    /* 2 n in, n out (o may be x); h: HB_DN floats that stay; t: room for HB_DN + 2 n */
 {
     uint32_t i;
     for (i = 0; i < HB_DN; i++) t[i] = h[i];

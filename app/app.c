@@ -16,11 +16,11 @@
 typedef struct { uint32_t magic; struct { uint8_t pat, tr; } s[NSONG][SONGLEN]; } song_t;       /* pat: 255 the end, 0..127; tr: 64 + semitones */
 #define SONG_MAGIC 0x31475354u
 #define SET_MAGIC 0x31525453u
-static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, voice, rsv[2]; } set;
+static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, voice, room, rsv; } set;
 static song_t song;
 static pat_t P_next PLAT_POOL, orig PLAT_POOL, scratch PLAT_POOL;
 static uint8_t told[sizeof(pat_t)] PLAT_POOL;            /* what the app has */
-static int16_t delays[4u * 1024u * 5u + 104000u] PLAT_POOL;
+static int16_t delays[4u * 1024u * 5u + 96000u] PLAT_POOL;
 static volatile uint8_t next_ready, came;
 static uint8_t part = D1;                /* the part in hand; 14, 15 the accents */
 
@@ -40,7 +40,7 @@ static const char *const CHORD_NM[16] = {"Maj", "6", "7", "M7", "7b5", "min", "m
 
 /* -------------------------------------------------------------- parameters --- */
 enum { K_NONE, K_Q = 0x100, K_FX = 0x200, K_G = 0x300 };                             /* + a Q_*, slot * 4 + e, a G_* */
-enum { G_BPM, G_SWING, G_LEN, G_LAST, G_BEAT, G_ROLL, G_SCALE, G_CENTRE, G_CHAIN, G_LPF, G_TUBE, G_SPK, G_CLK, G_VEL, G_SONG, G_REV, G_TRANS, G_VOICE, G_NG };
+enum { G_BPM, G_SWING, G_LEN, G_LAST, G_BEAT, G_ROLL, G_SCALE, G_CENTRE, G_CHAIN, G_LPF, G_TUBE, G_SPK, G_CLK, G_VEL, G_SONG, G_REV, G_TRANS, G_VOICE, G_ROOM, G_NG };
 typedef struct { const char *nm; uint8_t g; uint16_t k[4]; } page_t;
 enum { G_SCOPE, G_VCF, G_LFO, G_EG, G_FX };
 #define Q(x) (uint16_t)(K_Q + Q_##x)
@@ -63,11 +63,11 @@ static const page_t PG_ALL[] = {
     {"EFFECT 1", G_FX, {F(0, 0), F(0, 1), F(0, 2), F(0, 3)}}, {"EFFECT 2", G_FX, {F(1, 0), F(1, 1), F(1, 2), F(1, 3)}}, {"EFFECT 3", G_FX, {F(2, 0), F(2, 1), F(2, 2), F(2, 3)}},
     {"ROUTING", G_SCOPE, {Q(SEND), Q(FX), GG(CHAIN), GG(TUBE)}},
     {"PATTERN", G_SCOPE, {GG(BPM), GG(SWING), GG(LEN), GG(LAST)}}, {"PATTERN", G_SCOPE, {GG(BEAT), GG(ROLL), GG(SCALE), GG(CENTRE)}},
-    {"MACHINE", G_SCOPE, {GG(TUBE), GG(LPF), GG(SONG), GG(TRANS)}}, {"SETUP", G_SCOPE, {GG(SPK), GG(VOICE), GG(VEL), GG(CLK)}},
+    {"MACHINE", G_SCOPE, {GG(TUBE), GG(LPF), GG(SONG), GG(TRANS)}}, {"SETUP", G_SCOPE, {GG(SPK), GG(VOICE), GG(VEL), GG(CLK)}}, {"SETUP", G_SCOPE, {GG(ROOM), GG(REV), 0, 0}},
     {"ACCENT", G_SCOPE, {Q(LEVEL), Q(MOT), 0, 0}},
 };
 enum { S_HOME, S_ENV, S_LFO, S_EDIT, S_FX, S_GLO, NSEC };
-static const uint8_t SEC_AT[NSEC] = {0, 2, 4, 6, 0, 4}, SEC_N[NSEC] = {2, 2, 2, 3, 4, 4};
+static const uint8_t SEC_AT[NSEC] = {0, 2, 4, 6, 0, 4}, SEC_N[NSEC] = {2, 2, 2, 3, 4, 5};
 
 static page_t PG_PHONE;                  /* what the phone put under the four knobs: the part of its front last touched */
 static char ph_nm[13];
@@ -253,7 +253,7 @@ static void prm_range(uint32_t k, int32_t *lo, int32_t *hi)
         case G_ROLL: *lo = 2; *hi = 4; break;
         case G_SCALE: *hi = 30; break;
         case G_CENTRE: *lo = 12; *hi = 115; break;
-        case G_LPF: case G_CLK: case G_REV: *hi = 1; break;
+        case G_LPF: case G_CLK: case G_REV: case G_ROOM: *hi = 1; break;
         case G_SPK: case G_VOICE: *hi = 2; break;
         case G_SONG: *hi = (int32_t)NSONG; break;
         case G_TRANS: *lo = -24; *hi = 24; break;
@@ -283,6 +283,7 @@ static int32_t prm_get(const pat_t *p, uint32_t k)
     case G_SONG: return ui.song;
     case G_REV: return set.arp_rev;
     case G_VOICE: return set.voice;
+    case G_ROOM: return set.room;
     default: return ui.trans;
     }
 }
@@ -345,6 +346,7 @@ static void prm_set(uint32_t k, int32_t v)
     case G_VEL: set.vel = (uint8_t)v; set_store(); break;
     case G_REV: set.arp_rev = (uint8_t)v; set_store(); break;
     case G_VOICE: set.voice = (uint8_t)v; set_store(); break;
+    case G_ROOM: set.room = (uint8_t)v; set_store(); break;
     case G_SONG: ui.song = (uint8_t)v; ui.songpos = 0; if (v) song_go(1); break;
     case G_TRANS: transpose(v - ui.trans); ui.trans = v; break;
     default: break;
@@ -411,6 +413,7 @@ static void prm_text(uint32_t k, int32_t v, char *b)
     case G_VEL: if (v) itoa_(v, b); else cat(b, "TOUCH"); break;
     case G_SONG: if (v) itoa_(v, b); else cat(b, "OFF"); break;
     case G_REV: cat(b, v ? "REVERSE" : "NORMAL"); break;
+    case G_ROOM: cat(b, v ? "OFF" : "ON"); break;
     case G_TRANS: sgn(v, b); break;
     default: itoa_(v, b); break;
     }
@@ -419,7 +422,7 @@ static const char *prm_name(uint32_t k)
 {
     static const char *const N[NQ] = {"WAVE", "PITCH", "EG TIME", "PAN", "LEVEL", "AMP EG", "ROLL", "FX SEND", "FX SEL", "SPEED", "DEPTH", "TYPE", "DEST", "BPM SYNC", "OSC TYPE", "", "", "TUNE",
                                       "CUTOFF", "EG INT", "RESO", "DRIVE", "FILTER", "SWING", "ACCENT", "MOTION", "GLIDE", "MUTE", "SOUND", "", "", ""};
-    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS", "VOICED"};
+    static const char *const G[G_NG] = {"BPM", "SWING", "LENGTH", "LAST STP", "BEAT", "ROLL", "SCALE", "CENTRE", "CHAIN", "LPF", "TUBE", "SPEAKER", "CLK OUT", "VELOCITY", "SONG", "ARP CTRL", "TRANSPOS", "VOICED", "ROOM"};
     uint32_t i = k & 0xFFu;
     if (k == Q(WAVE) && part < NDR) return "SOUND";
     if ((k & 0xF00u) == K_Q) { if (i == Q_ED1 || i == Q_ED2) return ED_NM[P.q[part][Q_OSC] & 15u][i == Q_ED2]; return N[i & 31u]; }
@@ -431,7 +434,7 @@ static const page_t *page_now(void)
     const page_t *t = part >= NDR ? PG_SYN : PG_DRM;
     if (ui.ph) return &PG_PHONE;
     if (ui.sec >= S_FX) return &PG_ALL[SEC_AT[ui.sec] + ui.page[ui.sec]];
-    if (part >= NPT) return &PG_ALL[8];
+    if (part >= NPT) return &PG_ALL[9];
     return &t[SEC_AT[ui.sec] + ui.page[ui.sec]];
 }
 static int32_t steps_pos(void) { return ui.bar * P.last; }                           /* the first step on the keys */
@@ -713,6 +716,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t i, on = (uint32_t)eng_playing();
     float want = (float)master_q12 * (1.0f / 4096.0f) * 7600000.0f, full = 7600000.0f, dg;
     midi_in();
+    eng_dry = set.room;
     eng_render(l, r, n);
     frames += n;
     vo = !spk_quiet && (set.voice == 1u || (set.voice == 0u && plat_headphones() != 1));
@@ -727,6 +731,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         while (ck >= 1.0f) { ck -= 1.0f; plat_midi_send(0x0Fu | 0xF8u << 8, TO_USB); }
     }
     was = (uint8_t)on;
+    eng_share();
 }
 void app_panic(void) { eng_play(0); eng_reset(); }
 
@@ -989,7 +994,7 @@ void app_init(void)
     orig = P;
     eng_next = next_cb;
     eng_init(delays, sizeof delays);
-    if (plat_cpu2_set(1) == 0) { eng_cpu2_run = cpu2_go; eng_cpu2_wait = plat_cpu2_wait; }
+    if (plat_cpu2_set(1) == 0) { eng_cpu2_run = cpu2_go; eng_cpu2_wait = plat_cpu2_wait; eng_cpu2_sync = plat_cpu2_sync; }
 }
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)

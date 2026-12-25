@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #define DRUM_ELSEWHERE
 #include "synth.h"
-#include "fastmath.h"
+#include "hot.h"
 #include "pcm.h"
 #include "drums.h"
 #define FS2 88200.0f
@@ -41,7 +41,7 @@ AI float tsat(float x)                   /* tanh, near enough */
 AI uint32_t rnd_(uint32_t *r) { return *r = *r * 1664525u + 1013904223u; }
 AI float noise(uint32_t *r) { return (float)(int32_t)rnd_(r) * (1.0f / 2147483648.0f); }
 /* a basic wave into b; w: saw, square, triangle, sine, noise */
-static void gen(uint32_t w, float *ph, float d, float *b, uint32_t n, uint32_t *rnd)
+HOT static void gen(uint32_t w, float *ph, float d, float *b, uint32_t n, uint32_t *rnd)
 {
     float p = *ph, id;
     uint32_t i;
@@ -62,7 +62,7 @@ static void gen(uint32_t w, float *ph, float d, float *b, uint32_t n, uint32_t *
 static const float LV[5] = {0.75f, 0.62f, 1.0f, 0.95f, 0.8f};      /* about as loud as each other */
 
 /* the manual's pitch knob: nothing about the middle, then detuning, +-14 .. +-47 semitones 1..12, +-63 two octaves */
-static float osc_semis(float e)          /* e: -63..63 */
+AI float osc_semis(float e)          /* e: -63..63 */
 {
     float a = fm_fabsf(e), s;
     if (a < 2.0f) return 0.0f;
@@ -71,15 +71,15 @@ static float osc_semis(float e)          /* e: -63..63 */
     else s = fm_floorf(12.5f + (a - 47.0f) * 0.75f);
     return e < 0.0f ? -s : s;
 }
-static float ratio(float semis) { return fm_exp2f(semis * (1.0f / 12.0f)); }
-static float harm(float e) { return 0.25f * (fm_floorf(e + 0.5f) + 1.0f); }
-static float smooth_oct(float e) { return fm_exp2f(e * (4.0f / 127.0f)); }        /* 0..4 octaves: 31, 63, 95, 127 */
+AI float ratio(float semis) { return fm_exp2f(semis * (1.0f / 12.0f)); }
+AI float harm(float e) { return 0.25f * (fm_floorf(e + 0.5f) + 1.0f); }
+AI float smooth_oct(float e) { return fm_exp2f(e * (4.0f / 127.0f)); }        /* 0..4 octaves: 31, 63, 95, 127 */
 
 static const uint8_t CHORD[16][4] = {{0, 4, 7, 12}, {0, 4, 7, 9}, {0, 4, 7, 10}, {0, 4, 7, 11}, {0, 4, 6, 10}, {0, 3, 7, 12},
     {0, 3, 7, 9}, {0, 3, 7, 10}, {0, 3, 7, 11}, {0, 3, 6, 12}, {0, 3, 6, 9}, {0, 3, 6, 10}, {0, 4, 8, 12}, {0, 4, 8, 10}, {0, 5, 7, 12}, {0, 5, 7, 10}};
 
 /* ------------------------------------------------------------- oscillators --- */
-static void comb_run(sv_t *v, float *x, float hz, float ed1, float ed2)
+HOT static void comb_run(sv_t *v, float *x, float hz, float ed1, float ed2)
 {
     float L = FS2 / (hz * smooth_oct(ed2)), fb = ed1 * (1.0f / 127.0f), t, dl, g;
     uint32_t i, w = v->cw;
@@ -145,7 +145,7 @@ static uint32_t tone_of(uint32_t wave)
         [67] = TN_EPN + 1, [69] = TN_STR + 1, [70] = TN_AGT + 1};
     return wave < 72u ? T[wave] : 0u;
 }
-static float tone_next(tplay_t *s)
+HOT static float tone_next(tplay_t *s)
 {
     uint32_t c;
     int32_t st, d;
@@ -166,7 +166,7 @@ static float tone_next(tplay_t *s)
     if (s->ix < 0) s->ix = 0; else if (s->ix > 88) s->ix = 88;
     return (float)s->pred * (1.0f / 32768.0f);
 }
-static void tone_run(sv_t *v, float *x, float d)
+AI void tone_run(sv_t *v, float *x, float d)
 {
     const tone_t *m = &TONE[v->tone - 1u];
     const pcm_t *s = &PCM[v->pcm_n];
@@ -216,13 +216,13 @@ static void pcm_start(sv_t *v, uint32_t wave, float note)
         for (c = 0; c < v->chn; c++) {
             tplay_t *q = &v->tn[c];
             q->d = SMP_DATA + m->at; q->i = 0; q->n = m->n; q->loop = m->loop; q->pred = 0; q->ix = m->ix; q->f = 0.0f;
-            q->h[0] = 0.0f; for (j = 1; j < 4u; j++) q->h[j] = tone_next(q);
+            q->h[0] = 0.0f; for (j = 1; j < 4u; j++) q->h[j] = FAR(tone_next)(q);
         }
         return;
     }
     pcm_build(v, wave, 440.0f * fm_exp2f((note - 69.0f + (float)v->ch[v->chn - 1]) * (1.0f / 12.0f)));
 }
-static void pcm_run(sv_t *v, float *x, float d)
+HOT static void pcm_run(sv_t *v, float *x, float d)
 {
     uint32_t i, c;
     for (i = 0; i < N2; i++) x[i] = 0.0f;
@@ -236,7 +236,6 @@ static void pcm_run(sv_t *v, float *x, float d)
     if (v->tone) { tone_run(v, x, d); return; }
     {
         const pcm_t *s = &PCM[v->pcm_n];
-        if (v->bleft) { v->bleft--; if (v->bleft == 6u) pcm_stage(v, 2); if (v->bleft == 0u) pcm_stage(v, 3); }
         static const float T[4] = {0.0f, 0.05f, 0.25f, 1.1f};
         float t = v->pt * (0.25f + (float)s->speed * (1.0f / 48.0f)), f, a, g = v->chn > 1u ? 0.42f : 1.0f;
         int k = t < T[1] ? 0 : t < T[2] ? 1 : 2;
@@ -270,7 +269,7 @@ static void pcm_run(sv_t *v, float *x, float d)
         v->pt += (float)N2 / FS2;
     }
 }
-static void wshape(float *x, uint32_t type, float dep, float chr)
+AI void wshape(float *x, uint32_t type, float dep, float chr)
 {
     uint32_t i;
     float a = dep * (1.0f / 127.0f);
@@ -284,7 +283,7 @@ static void wshape(float *x, uint32_t type, float dep, float chr)
 }
 static const float DET[6] = {0.0f, -1.0f, 0.93f, -0.52f, 0.47f, -0.17f}, DET0[6] = {0.0f, 0.025f, -0.189f, -0.010f, 0.008f, -0.099f};      /* DET0: with DETUNE at 0, measured */
 
-static void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, float hz, float ed1, float ed2)
+AI void osc_run(sv_t *v, float *x, uint32_t osc, uint32_t wave, float d, float hz, float ed1, float ed2)
 {
     float y[N2], a = ed1 * (1.0f / 127.0f), e2 = ed2 - 64.0f, id = 1.0f / d;
     uint32_t i, k;
@@ -518,20 +517,24 @@ void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int l
     v->osc = (uint8_t)osc; v->wave = (uint8_t)wave;
     v->on = 1;
 }
-void sv_run(sv_t *v, float *out, uint32_t osc, uint32_t wave, float semis, float ed1, float ed2, float cut, float res, float drv, uint32_t ft, int lpf12)
+void sv_prep(sv_t *v, uint32_t osc, uint32_t wave, float semis)       /* before each tick of a voice: what sv_run, in RAM, may not call */
 {
-    float x[N2], hz = 440.0f * fm_exp2f((semis - 69.0f) * (1.0f / 12.0f)), d, fc, g, k, dg, dk, G, K, dr, ddr, id;
-    uint32_t i;
     if (wave >= osc_waves(osc)) wave = 0;
     if (osc != v->osc || wave != v->wave) {                /* the type or the wave turned while a note sounds */
         if (osc >= OSC_PCMC && osc <= OSC_PCMW) pcm_start(v, wave, semis);
         v->osc = (uint8_t)osc; v->wave = (uint8_t)wave;
         v->hist = 0.0f;
     }
+    if (v->bleft && osc >= OSC_PCMC && osc <= OSC_PCMW && v->pcm_n < 72u && !v->tone) { v->bleft--; if (v->bleft == 6u) pcm_stage(v, 2); if (v->bleft == 0u) pcm_stage(v, 3); }
+}
+HOT void sv_run(sv_t *v, float *out, float semis, float ed1, float ed2, float cut, float res, float drv, uint32_t ft, int lpf12)
+{
+    float x[N2], hz = 440.0f * fm_exp2f((semis - 69.0f) * (1.0f / 12.0f)), d, fc, g, k, dg, dk, G, K, dr, ddr, id;
+    uint32_t i;
     if (hz > 14000.0f) hz = 14000.0f;
     if (hz < 4.0f) hz = 4.0f;
     d = hz / FS2;
-    osc_run(v, x, osc, wave, d, hz, ed1, ed2);
+    osc_run(v, x, v->osc, v->wave, d, hz, ed1, ed2);
 
     /* the filter: 24 Hz .. 30 kHz, wide open at the top; two poles as in the original, four on request */
     fc = 24.0f * fm_exp2f(cut * (10.29f / 127.0f));

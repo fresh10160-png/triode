@@ -18,6 +18,10 @@ typedef struct {
     float pm, lp, z1, z2, dr, lev, hu[HB_UP], hd[HB_DN];
     uint8_t on;
 } dvoice_t;
+#ifndef HOT                              /* hot.h: what runs from RAM */
+#define HOT
+#define FAR(f) (f)
+#endif
 #ifndef DRUM_FN
 #define DRUM_FN static                   /* engine.c has the code, for itself and for synth.c, which says DRUM_ELSEWHERE */
 #endif
@@ -38,7 +42,7 @@ DRUM_FN const int16_t IMA_S[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 
 DRUM_FN const int8_t IMA_I[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
 /* (101^(k/31) - 1) / 100: 27 dB over its own noise however loud, and that noise led under the sound's spectrum by the encoder (tools/samples/logq.py) */
 static const float LG6[32] = {0.000000f, 0.001605f, 0.003468f, 0.005630f, 0.008139f, 0.011051f, 0.014431f, 0.018352f, 0.022904f, 0.028186f, 0.034315f, 0.041429f, 0.049685f, 0.059266f, 0.070385f, 0.083290f, 0.098265f, 0.115645f, 0.135814f, 0.159221f, 0.186386f, 0.217911f, 0.254498f, 0.296957f, 0.346232f, 0.403417f, 0.469782f, 0.546800f, 0.636182f, 0.739912f, 0.860294f, 1.000000f};
-static inline float ima_next(splay_t *s)
+HOT static float ima_next(splay_t *s)
 {
     uint32_t c, k = s->i;
     int32_t st, d;
@@ -85,7 +89,7 @@ static void splay_on(splay_t *s, uint32_t k, int p, int d, float lev, float r)
     s->d = SMP_DATA + m->at; s->i = 0; s->n = m->n; s->pred = 0;
     if (m->ix == IX6) { s->bits = 6u; s->ix = 0; } else if (m->ix >= IX2) { s->bits = 2u; s->ix = m->ix - IX2; } else if (m->ix >= IX3) { s->bits = 3u; s->ix = m->ix - IX3; } else { s->bits = 4u; s->ix = m->ix; }
     s->h[0] = 0.0f;
-    for (j = 1; j < 4; j++) s->h[j] = ima_next(s);
+    for (j = 1; j < 4; j++) s->h[j] = FAR(ima_next)(s);
     s->f = 0.0f; s->inc = (float)m->rate * (1.0f / 44100.0f) * v; s->a = lev; s->da = dr_fall(d, v);
 }
 DRUM_FN void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed */
@@ -100,7 +104,7 @@ DRUM_FN void drum_on(dvoice_t *v, const drum_t *d, float r)      /* r: speed */
     v->lev = (float)d->lev * (1.0f / 100.0f);
     v->on = 1;
 }
-DRUM_FN void drum_run(dvoice_t *v, float *out, int n)             /* adds n samples */
+HOT DRUM_FN void drum_run(dvoice_t *v, float *out, int n)         /* adds n samples */
 {
     float t[32], lv = 0.0f;
     int i, k;

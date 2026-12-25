@@ -55,6 +55,7 @@ static inline float gate_steps(uint32_t g) { return g <= 64u ? (float)g * 0.25f 
 static inline uint32_t pat_steps(const pat_t *p) { return (uint32_t)p->len * p->last; }
 
 extern pat_t eng_pat;                    /* what plays */
+extern uint8_t eng_dry;                  /* 1: without the room (dsp/room.h) */
 extern volatile uint8_t eng_tube;        /* TUBE GAIN 0..127 (of the machine, not the pattern) */
 extern volatile uint8_t eng_solo_d, eng_live;
 extern volatile uint16_t eng_mute;       /* bit a part */
@@ -88,10 +89,12 @@ int32_t eng_scale_note(const pat_t *p, int32_t slider);
 extern const char *const SCALE_NAME[31];
 
 void eng_render(float *l, float *r, uint32_t n);
+void eng_share(void);                    /* after it, when the app's own work on the block is done: what is left of the second core's */
 void eng_level(uint32_t *parts);               /* parts sounding, a bit each */
 const float *eng_scope(uint32_t *n);
 extern int (*eng_cpu2_run)(void (*)(uint32_t), uint32_t);
 extern int (*eng_cpu2_wait)(void);
+extern void (*eng_cpu2_sync)(void);
 void eng_audio_in(const float *x, uint32_t n);
 void eng_defaults(pat_t *p);
 void eng_sane(pat_t *p);

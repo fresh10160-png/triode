@@ -29,4 +29,5 @@ typedef struct {
 extern const float *eng_ain;             /* audio in, CT samples, or 0 */
 void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int legato);
 /* one control tick: x[CT] out (mono, before level and pan). ed1, ed2, cut: 0..127 with the modulation in */
-void sv_run(sv_t *v, float *out, uint32_t osc, uint32_t wave, float semis, float ed1, float ed2, float cut, float res, float drv, uint32_t ft, int lpf12);
+void sv_prep(sv_t *v, uint32_t osc, uint32_t wave, float semis);
+void sv_run(sv_t *v, float *out, float semis, float ed1, float ed2, float cut, float res, float drv, uint32_t ft, int lpf12);

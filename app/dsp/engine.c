@@ -3,10 +3,10 @@
  * swing, rolls, accents and motion, the arpeggiator. */
 #define DRUM_FN
 #include "engine.h"
+#include "hot.h"
 #include "synth.h"
 #include "fx.h"
 #include "drums.h"
-#include "fastmath.h"
 
 pat_t eng_pat;
 #define ROOM 0.56f                        /* 5 dB kept over the mix for the peaks, before the tube: it is there for its colour, not to flatten the drums */
@@ -15,6 +15,7 @@ volatile uint16_t eng_mute, eng_solo;
 int (*eng_next)(pat_t *);
 int (*eng_cpu2_run)(void (*)(uint32_t), uint32_t);
 int (*eng_cpu2_wait)(void);
+void (*eng_cpu2_sync)(void);
 
 #define NCT (BLK / CT)
 enum { EV_NONE, EV_ON, EV_LEGATO, EV_OFF, EV_KILL };
@@ -206,126 +207,166 @@ void eng_set_fx(uint32_t s, uint32_t e, uint32_t v)
 uint32_t eng_live_q(uint32_t part, uint32_t q) { return part < 16u ? lq[part][q] : lfx[part - 16u][q + 1u]; }
 
 /* ---------------------------------------------------------------- one part --- */
-static void part_run(uint32_t p, bus_t *o)
+typedef struct { float lev, dep, egk, mi; } pk_t;     /* what of a part stays the same for a block */
+static void part_on(uint32_t p, uint32_t c, bus_t *o) /* a note, or its end */
 {
     part_t *t = &pt[p];
     const uint8_t *q = lq[p];
-    uint32_t c, i, b;
-    float lev = (float)q[Q_LEVEL] * (1.0f / 127.0f), dep = ((float)q[Q_MDEP] - 64.0f) * (1.0f / 63.0f), egk, mi;
+    const ev_t *e = &ev[c][p];
     int synth = p >= NDR;
-    sv_t *v = synth ? &sv[p - NDR] : 0;
-    egk = q[Q_EGT] >= 127u ? 1.0f : fm_exp2f(-9.97f * (float)CT / (SR * 0.014f * fm_exp2f((float)q[Q_EGT] * (9.8f / 127.0f))));     /* 60 dB in 14 ms .. 12 s */
-    lev = lev * lev * (synth ? 0.90f : 0.80f);
-    if (q[Q_MSYNC]) mi = (float)CT / (eng_sync_beats(q[Q_MSPD]) * 60.0f / g.bpm * SR);
-    else mi = (float)CT / SR * 0.04f * fm_exp2f((float)q[Q_MSPD] * (11.0f / 127.0f));
-    for (c = 0; c < NCT; c++) {
-        const ev_t *e = &ev[c][p];
-        float x[CT], m, u, amp, pan = (float)q[Q_PAN] - 64.0f, gl, gr, md[6] = {0, 0, 0, 0, 0, 0};
-        if (e->kind == EV_ON || e->kind == EV_LEGATO) {
-            int leg = e->kind == EV_LEGATO;
-            t->vel = e->vel; t->held = 1;
-            if (!leg) {
-                t->eg = t->feg = 1.0f;
-                t->hold = q[Q_EGT] >= 127u ? 1e9f : 0.004f * fm_exp2f((float)q[Q_EGT] * (10.5f / 127.0f)) * SR;       /* a drum's gate: EG TIME long */
-                if (q[Q_MTYPE] != MT_TRI) { t->ph = 0.0f; t->sh = 2.0f * (float)((t->rnd = t->rnd * 1664525u + 1013904223u) >> 8) * (1.0f / 16777216.0f) - 1.0f; }
-            }
-            if (synth) {
-                t->target = (float)e->note;
-                if (!leg || !t->on) t->pitch = t->target;
-                sv_start(v, q[Q_OSC], q[Q_WAVE], t->target, e->vel, leg && t->on);
-                if (!leg && t->as < 0.02f) t->gate = 0.0f;
-            } else {
-                dvoice_t *old = &dv[p][t->idx];
-                if (old->on) {           /* the last one's tail fades in one tick */
-                    float z[CT];
-                    for (i = 0; i < CT; i++) z[i] = 0.0f;
-                    drum_run(old, z, (int)CT);
-                    b = q[Q_SEND] ? 1u + q[Q_FX] : 0u;
-                    for (i = 0; i < CT; i++) { float k = 1.0f - (float)i * (1.0f / (float)CT); o->b[b][0][c * CT + i] += z[i] * t->gl * k; o->b[b][1][c * CT + i] += z[i] * t->gr * k; }
-                    old->on = 0;
-                }
-                t->idx ^= 1u;
-                drum_on(&dv[p][t->idx], &DRUM[q[Q_WAVE] < 207u ? q[Q_WAVE] : 0u], fm_exp2f(drum_semis((float)q[Q_PITCH]) * (1.0f / 12.0f)));
-                t->gate = 1.0f;
-                t->first = 1;
-            }
-            t->on = 1;
-        } else if (e->kind == EV_OFF) t->held = 0;
-        else if (e->kind == EV_KILL) { t->held = 0; t->hold = 0.0f; t->eg *= 0.02f; if (!synth) t->gate = 0.0f; }
-        /* modulation runs whether it sounds or not */
-        if (q[Q_MTYPE] == MT_EG) {
-            m = u = t->m;
-            if (e->kind == EV_ON) m = u = 1.0f;
-            t->m = m * fm_exp2f(-6.0f * (float)CT / (SR * 6.0f * fm_exp2f((float)q[Q_MSPD] * (-10.0f / 127.0f))));
-        } else {
-            switch (q[Q_MTYPE]) {
-            case MT_SAW: m = 1.0f - 2.0f * t->ph; break;
-            case MT_SQU: m = t->ph < 0.5f ? 1.0f : -1.0f; break;
-            case MT_TRI: m = t->ph < 0.25f ? 4.0f * t->ph : t->ph < 0.75f ? 2.0f - 4.0f * t->ph : 4.0f * t->ph - 4.0f; break;
-            default: m = t->sh; break;
-            }
-            u = 0.5f * (m + 1.0f);
-            t->ph += mi;
-            if (t->ph >= 1.0f) {
-                t->ph -= fm_floorf(t->ph);
-                t->sh = 2.0f * (float)((t->rnd = t->rnd * 1664525u + 1013904223u) >> 8) * (1.0f / 16777216.0f) - 1.0f;
-            }
+    uint32_t i, b;
+    if (e->kind == EV_ON || e->kind == EV_LEGATO) {
+        int leg = e->kind == EV_LEGATO;
+        t->vel = e->vel; t->held = 1;
+        if (!leg) {
+            t->eg = t->feg = 1.0f;
+            t->hold = q[Q_EGT] >= 127u ? 1e9f : 0.004f * fm_exp2f((float)q[Q_EGT] * (10.5f / 127.0f)) * SR;       /* a drum's gate: EG TIME long */
+            if (q[Q_MTYPE] != MT_TRI) { t->ph = 0.0f; t->sh = 2.0f * (float)((t->rnd = t->rnd * 1664525u + 1013904223u) >> 8) * (1.0f / 16777216.0f) - 1.0f; }
         }
-        if (!t->on) continue;
-        md[q[Q_MDST]] = m * dep;
-        amp = 1.0f;
-        if (q[Q_MDST] == MD_AMP) amp = dep >= 0.0f ? 1.0f - dep * (1.0f - u) : 1.0f + dep * u;
-        pan += md[MD_PAN] * 63.0f;
-        pan = pan < -63.0f ? -63.0f : pan > 63.0f ? 63.0f : pan;
-        for (i = 0; i < CT; i++) x[i] = 0.0f;
         if (synth) {
-            float gt = t->held || q[Q_AMPEG] == AE_EG ? 1.0f : 0.0f, k, semis;
-            if (q[Q_GLIDE] && !q[Q_ROLL]) {      /* its time follows the tempo: up to a half note */
-                k = 1.0f - fm_exp2f(-6.0f * (float)CT / (g.step_len * 0.02f * fm_exp2f((float)q[Q_GLIDE] * (8.6f / 127.0f))));
-                t->pitch += (t->target - t->pitch) * k;
-            } else t->pitch = t->target;
-            t->drift += ((float)(int32_t)(t->rnd = t->rnd * 1664525u + 1013904223u) * (0.0022f / 2147483648.0f)) - t->drift * 0.002f;      /* never quite still */
-            semis = t->pitch + g.bend + t->drift + ((float)q[Q_TUNE] - 64.0f) * (0.5f / 63.0f) + md[MD_PITCH] * fm_fabsf(dep) * 36.0f;
-            sv_run(v, x, q[Q_OSC], q[Q_WAVE], semis, fm_clampf((float)q[Q_ED1] + md[MD_ED1] * 127.0f, 0.0f, 127.0f), fm_clampf((float)q[Q_ED2] + md[MD_ED2] * 127.0f, 0.0f, 127.0f),
-                   (float)q[Q_CUT] + ((float)q[Q_EGI] - 64.0f) * (127.0f / 63.0f) * t->feg + md[MD_CUT] * 127.0f, (float)q[Q_RES], (float)q[Q_DRV], q[Q_FTYPE], eng_pat.lpf12);
-            /* gate: 2 ms up, 4 ms down; a note struck into the last one climbs, it does not jump */
-            t->gate = gt > 0.5f ? fm_minf(1.0f, t->gate + (float)CT / (SR * 0.0016f)) : fm_maxf(0.0f, t->gate - (float)CT / (SR * 0.004f));
-            t->feg *= egk;
-            if (q[Q_AMPEG] == AE_EG) t->eg *= egk; else t->eg = 1.0f;
-            amp *= t->gate * t->eg;
-            if (amp > t->as + 0.42f) amp = t->as + 0.42f;
-            t->as = amp;
-            v->amp = amp;
-            if ((t->gate <= 0.0f && gt < 0.5f) || t->eg < 0.0005f) { t->on = 0; v->on = 0; v->s1 = v->s2 = v->s3 = v->s4 = 0.0f; amp = 0.0f; }
+            t->target = (float)e->note;
+            if (!leg || !t->on) t->pitch = t->target;
+            sv_start(&sv[p - NDR], q[Q_OSC], q[Q_WAVE], t->target, e->vel, leg && t->on);
+            if (!leg && t->as < 0.02f) t->gate = 0.0f;
         } else {
-            dvoice_t *d = &dv[p][t->idx];
-            d->pm = q[Q_MDST] == MD_PITCH && dep != 0.0f ? fm_exp2f(md[MD_PITCH] * fm_fabsf(dep) * 3.0f) : 1.0f;
-            if (d->on) drum_run(d, x, (int)CT);
-            if (q[Q_AMPEG] == AE_EG) t->eg *= egk;
-            else { t->hold -= (float)CT; if (t->hold <= 0.0f) t->eg *= 0.55f; }
-            if (t->gate <= 0.0f) t->eg *= 0.55f;                     /* choked */
-            amp *= t->eg;
-            if (!d->on || t->eg < 0.0004f) { d->on = 0; t->on = 0; }
+            dvoice_t *old = &dv[p][t->idx];
+            if (old->on) {               /* the last one's tail fades in one tick */
+                float z[CT];
+                for (i = 0; i < CT; i++) z[i] = 0.0f;
+                FAR(drum_run)(old, z, (int)CT);
+                b = q[Q_SEND] ? 1u + q[Q_FX] : 0u;
+                for (i = 0; i < CT; i++) { float k = 1.0f - (float)i * (1.0f / (float)CT); o->b[b][0][c * CT + i] += z[i] * t->gl * k; o->b[b][1][c * CT + i] += z[i] * t->gr * k; }
+                old->on = 0;
+            }
+            t->idx ^= 1u;
+            drum_on(&dv[p][t->idx], &DRUM[q[Q_WAVE] < 207u ? q[Q_WAVE] : 0u], fm_exp2f(drum_semis((float)q[Q_PITCH]) * (1.0f / 12.0f)));
+            t->gate = 1.0f;
+            t->first = 1;
         }
-        amp *= lev * t->vel;
-        gl = amp * (pan > 0.0f ? 1.0f - pan * pan * (1.0f / 3969.0f) : 1.0f);
-        gr = amp * (pan < 0.0f ? 1.0f - pan * pan * (1.0f / 3969.0f) : 1.0f);
-        if (t->first) { t->gl = gl; t->gr = gr; t->first = 0; }
-        b = q[Q_SEND] ? 1u + q[Q_FX] : 0u;
-        {
-            float dl = (gl - t->gl) * (1.0f / (float)CT), dr = (gr - t->gr) * (1.0f / (float)CT), A = t->gl, B = t->gr, *L = &o->b[b][0][c * CT], *R = &o->b[b][1][c * CT];
-            for (i = 0; i < CT; i++) { A += dl; B += dr; L[i] += x[i] * A; R[i] += x[i] * B; }
-            t->gl = gl; t->gr = gr;
+        t->on = 1;
+    } else if (e->kind == EV_OFF) t->held = 0;
+    else if (e->kind == EV_KILL) { t->held = 0; t->hold = 0.0f; t->eg *= 0.02f; if (!synth) t->gate = 0.0f; }
+}
+HOT static void part_tick(uint32_t p, uint32_t c, bus_t *o, const pk_t *pk)
+{
+    part_t *t = &pt[p];
+    const uint8_t *q = lq[p];
+    uint32_t i, b;
+    float x[CT], m, u, amp, pan = (float)q[Q_PAN] - 64.0f, gl, gr, md[6], dep = pk->dep;
+    int synth = p >= NDR;
+    for (i = 0; i < 6u; i++) md[i] = 0.0f;
+    /* modulation runs whether it sounds or not */
+    if (q[Q_MTYPE] == MT_EG) {
+        m = u = t->m;
+        if (ev[c][p].kind == EV_ON) m = u = 1.0f;
+        t->m = m * fm_exp2f(-6.0f * (float)CT / (SR * 6.0f * fm_exp2f((float)q[Q_MSPD] * (-10.0f / 127.0f))));
+    } else {
+        uint32_t ty = q[Q_MTYPE];
+        if (ty == MT_SAW) m = 1.0f - 2.0f * t->ph;
+        else if (ty == MT_SQU) m = t->ph < 0.5f ? 1.0f : -1.0f;
+        else if (ty == MT_TRI) m = t->ph < 0.25f ? 4.0f * t->ph : t->ph < 0.75f ? 2.0f - 4.0f * t->ph : 4.0f * t->ph - 4.0f;
+        else m = t->sh;
+        u = 0.5f * (m + 1.0f);
+        t->ph += pk->mi;
+        if (t->ph >= 1.0f) {
+            t->ph -= fm_floorf(t->ph);
+            t->sh = 2.0f * (float)((t->rnd = t->rnd * 1664525u + 1013904223u) >> 8) * (1.0f / 16777216.0f) - 1.0f;
         }
     }
+    if (!t->on) return;
+    md[q[Q_MDST]] = m * dep;
+    amp = 1.0f;
+    if (q[Q_MDST] == MD_AMP) amp = dep >= 0.0f ? 1.0f - dep * (1.0f - u) : 1.0f + dep * u;
+    pan += md[MD_PAN] * 63.0f;
+    pan = pan < -63.0f ? -63.0f : pan > 63.0f ? 63.0f : pan;
+    if (synth) {
+        sv_t *v = &sv[p - NDR];
+        float gt = t->held || q[Q_AMPEG] == AE_EG ? 1.0f : 0.0f, k, semis;
+        if (q[Q_GLIDE] && !q[Q_ROLL]) {  /* its time follows the tempo: up to a half note */
+            k = 1.0f - fm_exp2f(-6.0f * (float)CT / (g.step_len * 0.02f * fm_exp2f((float)q[Q_GLIDE] * (8.6f / 127.0f))));
+            t->pitch += (t->target - t->pitch) * k;
+        } else t->pitch = t->target;
+        t->drift += ((float)(int32_t)(t->rnd = t->rnd * 1664525u + 1013904223u) * (0.0022f / 2147483648.0f)) - t->drift * 0.002f;      /* never quite still */
+        semis = t->pitch + g.bend + t->drift + ((float)q[Q_TUNE] - 64.0f) * (0.5f / 63.0f) + md[MD_PITCH] * fm_fabsf(dep) * 36.0f;
+        sv_run(v, x, semis, fm_clampf((float)q[Q_ED1] + md[MD_ED1] * 127.0f, 0.0f, 127.0f), fm_clampf((float)q[Q_ED2] + md[MD_ED2] * 127.0f, 0.0f, 127.0f),
+               (float)q[Q_CUT] + ((float)q[Q_EGI] - 64.0f) * (127.0f / 63.0f) * t->feg + md[MD_CUT] * 127.0f, (float)q[Q_RES], (float)q[Q_DRV], q[Q_FTYPE], eng_pat.lpf12);
+        /* gate: 2 ms up, 4 ms down; a note struck into the last one climbs, it does not jump */
+        t->gate = gt > 0.5f ? fm_minf(1.0f, t->gate + (float)CT / (SR * 0.0016f)) : fm_maxf(0.0f, t->gate - (float)CT / (SR * 0.004f));
+        t->feg *= pk->egk;
+        if (q[Q_AMPEG] == AE_EG) t->eg *= pk->egk; else t->eg = 1.0f;
+        amp *= t->gate * t->eg;
+        if (amp > t->as + 0.42f) amp = t->as + 0.42f;
+        t->as = amp;
+        v->amp = amp;
+        if ((t->gate <= 0.0f && gt < 0.5f) || t->eg < 0.0005f) { t->on = 0; v->on = 0; v->s1 = v->s2 = v->s3 = v->s4 = 0.0f; amp = 0.0f; }
+    } else {
+        dvoice_t *d = &dv[p][t->idx];
+        for (i = 0; i < CT; i++) x[i] = 0.0f;
+        d->pm = q[Q_MDST] == MD_PITCH && dep != 0.0f ? fm_exp2f(md[MD_PITCH] * fm_fabsf(dep) * 3.0f) : 1.0f;
+        if (d->on) drum_run(d, x, (int)CT);
+        if (q[Q_AMPEG] == AE_EG) t->eg *= pk->egk;
+        else { t->hold -= (float)CT; if (t->hold <= 0.0f) t->eg *= 0.55f; }
+        if (t->gate <= 0.0f) t->eg *= 0.55f;                         /* choked */
+        amp *= t->eg;
+        if (!d->on || t->eg < 0.0004f) { d->on = 0; t->on = 0; }
+    }
+    amp *= pk->lev * t->vel;
+    gl = amp * (pan > 0.0f ? 1.0f - pan * pan * (1.0f / 3969.0f) : 1.0f);
+    gr = amp * (pan < 0.0f ? 1.0f - pan * pan * (1.0f / 3969.0f) : 1.0f);
+    if (t->first) { t->gl = gl; t->gr = gr; t->first = 0; }
+    b = q[Q_SEND] ? 1u + q[Q_FX] : 0u;
+    {
+        float dl = (gl - t->gl) * (1.0f / (float)CT), dr = (gr - t->gr) * (1.0f / (float)CT), A = t->gl, B = t->gr, *L = &o->b[b][0][c * CT], *R = &o->b[b][1][c * CT];
+        TURN
+        for (i = 0; i < CT; i++) { A += dl; B += dr; L[i] += x[i] * A; R[i] += x[i] * B; }
+        t->gl = gl; t->gr = gr;
+    }
 }
-static void job(uint32_t mask)           /* parts, into the bus set of bit 31 */
+static void part_run(uint32_t p, bus_t *o)
 {
-    bus_t *o = &bus[mask >> 31];
-    uint32_t p, i;
-    float *z = &o->b[0][0][0];
-    for (i = 0; i < 4u * 2u * BLK; i++) z[i] = 0.0f;
-    for (p = 0; p < NPT; p++) if (mask >> p & 1u) part_run(p, o);
+    const uint8_t *q = lq[p];
+    uint32_t c;
+    pk_t k;
+    k.lev = (float)q[Q_LEVEL] * (1.0f / 127.0f); k.dep = ((float)q[Q_MDEP] - 64.0f) * (1.0f / 63.0f);
+    k.egk = q[Q_EGT] >= 127u ? 1.0f : fm_exp2f(-9.97f * (float)CT / (SR * 0.014f * fm_exp2f((float)q[Q_EGT] * (9.8f / 127.0f))));     /* 60 dB in 14 ms .. 12 s */
+    k.lev = k.lev * k.lev * (p >= NDR ? 0.90f : 0.80f);
+    if (q[Q_MSYNC]) k.mi = (float)CT / (eng_sync_beats(q[Q_MSPD]) * 60.0f / g.bpm * SR);
+    else k.mi = (float)CT / SR * 0.04f * fm_exp2f((float)q[Q_MSPD] * (11.0f / 127.0f));
+    for (c = 0; c < NCT; c++) {
+        if (ev[c][p].kind != EV_NONE) part_on(p, c, o);
+        if (p >= NDR && pt[p].on) sv_prep(&sv[p - NDR], q[Q_OSC], q[Q_WAVE], pt[p].pitch);
+        FAR(part_tick)(p, c, o, &k);
+    }
+}
+/* The parts, shared by the two cores: the second takes them from the front, the heaviest first, this one from the back once it has put the block before through the
+ * effects. Each word has one writer: f and done2 are the second's, b and done1 this one's. Whoever says "mine" first plays it; one that both left is played at the end. */
+static struct { uint8_t order[NPT]; volatile uint32_t f, done2, b, done1; } wk;
+static void sync2(void) { if (eng_cpu2_sync) eng_cpu2_sync(); }
+static void bus_clear(bus_t *o) { float *z = &o->b[0][0][0]; uint32_t i; for (i = 0; i < 4u * 2u * BLK; i += 4u) z[i] = z[i + 1u] = z[i + 2u] = z[i + 3u] = 0.0f; }
+static void order(void)                  /* by what they cost, about */
+{
+    static const uint8_t OW[NOSC] = {5, 6, 8, 9, 5, 5, 5, 5, 5, 6, 6, 6, 4, 7, 5, 5};
+    uint32_t p, c, w[NPT];
+    for (p = 0; p < NPT; p++) {
+        uint32_t o = lq[p][Q_OSC], x = pt[p].on, i = p;
+        for (c = 0; c < NCT; c++) x |= ev[c][p].kind == EV_ON;
+        x = !x ? 0u : p < NDR ? 2u : o >= OSC_PCMC && o <= OSC_PCMW ? 4u + 3u * sv[p - NDR].chn : o < NOSC ? OW[o] : 5u;
+        while (i && w[i - 1u] < x) { w[i] = w[i - 1u]; wk.order[i] = wk.order[i - 1u]; i--; }
+        w[i] = x; wk.order[i] = (uint8_t)p;
+    }
+    wk.f = wk.done2 = wk.done1 = 0; wk.b = NPT;
+}
+static void job(uint32_t to)             /* the second core's: parts until there are none */
+{
+    uint32_t i;
+    bus_clear(&bus[to & 1u]);
+    for (i = 0; i < NPT; i++) {
+        wk.f = i + 1u; sync2();
+        if (i >= wk.b) break;
+        part_run(wk.order[i], &bus[to & 1u]);
+        wk.done2 |= 1u << wk.order[i];
+    }
+    sync2();
 }
 
 /* --------------------------------------------------------------- sequencer --- */
@@ -531,15 +572,29 @@ static void seq_tick(uint32_t c)
 }
 
 /* ------------------------------------------------------------------- block --- */
-static uint32_t split(void)              /* the second core's share: parts by what they cost, the first keeps the effects */
+static float work[1024] PLAT_POOL;       /* the effects' */
+#include "room.h"
+uint8_t eng_dry;
+static uint32_t cur; static uint8_t shared;
+void eng_share(void)                     /* after a render, when the app has done its own: this core takes what parts are left, and waits for the other */
 {
-    static const uint8_t OW[NOSC] = {5, 5, 7, 9, 5, 5, 5, 5, 5, 6, 6, 6, 4, 7, 5, 5};
-    uint32_t p, m = 0, a = 9u, b = 0;
-    for (p = NPT; p-- > 0u;) {
-        uint32_t w = p >= NDR ? OW[lq[p][Q_OSC] < NOSC ? lq[p][Q_OSC] : 0] : 2u;
-        if (b + w <= a) { m |= 1u << p; b += w; } else a += w;
+    bus_t *mine = &bus[cur];             /* where the block before was: it is done with */
+    float *A = &bus[cur ^ 1u].b[0][0][0], *B = &mine->b[0][0][0];
+    uint32_t i, p;
+    if (!shared) return;
+    shared = 0;
+    bus_clear(mine);
+    while (wk.b && wk.f < wk.b) {
+        uint32_t j = wk.b - 1u;
+        wk.b = j; sync2();
+        if (wk.f > j) break;
+        part_run(wk.order[j], mine);
+        wk.done1 |= 1u << wk.order[j];
     }
-    return m;
+    if (eng_cpu2_wait && eng_cpu2_wait() != 0) { bus_clear(&bus[cur ^ 1u]); wk.done2 = 0; }      /* given up: what it had is lost */
+    sync2();
+    for (p = 0; p < NPT; p++) if (!((wk.done1 | wk.done2) >> p & 1u)) part_run(p, mine);
+    for (i = 0; i < 4u * 2u * BLK; i += 4u) { A[i] += B[i]; A[i + 1u] += B[i + 1u]; A[i + 2u] += B[i + 2u]; A[i + 3u] += B[i + 3u]; }
 }
 void eng_render(float *l, float *r, uint32_t n)
 {
@@ -547,29 +602,31 @@ void eng_render(float *l, float *r, uint32_t n)
     uint32_t i, k = 0;
     while (k < n) {
         if (!have) {                     /* always whole blocks inside */
-            uint32_t c, p, m2, s;
+            eng_share();
+            uint32_t c, p, s;
             float bp = (float)eng_pat.bpm10 * 0.1f;
             g.bpm = g.ext && g.ck_per > 0.0f ? fm_clampf(SR * 60.0f / (g.ck_per * 24.0f), 20.0f, 300.0f) : bp;
             for (c = 0; c < NCT; c++) for (p = 0; p < NPT; p++) ev[c][p].kind = EV_NONE;
             for (c = 0; c < NCT; c++) seq_tick(c);
             if (g.playing) motion();
             eng_ain = ain;
-            m2 = eng_cpu2_run ? split() : 0u;
-            if (m2) {
-                if (eng_cpu2_run(job, m2 | 0x80000000u)) { job(0x3FFFu & ~m2); if (eng_cpu2_wait && eng_cpu2_wait() != 0) job(m2 | 0x80000000u); }
-                else { job(0x3FFFu & ~m2); job(m2 | 0x80000000u); }
-                for (i = 0; i < 4u * 2u * BLK; i++) (&bus[0].b[0][0][0])[i] += (&bus[1].b[0][0][0])[i];
-            } else job(0x3FFFu);
-            fx_work = &bus[1].b[0][0][0];    /* the second core's share is mixed in: free until the next block */
+            /* the second core plays the fourteen parts of this block while this one puts the block before through the effects and the tube: twice the time for both,
+             * three milliseconds later */
+            cur ^= 1u;
+            order();
+            shared = (uint8_t)(eng_cpu2_run && eng_cpu2_run(job, cur ^ 1u));
+            if (!shared) job(cur ^ 1u);
+            fx_work = work;
             for (s = 0; s < 3u; s++) {
-                float *L = bus[0].b[1u + s][0], *R = bus[0].b[1u + s][1], *tl = bus[0].b[0][0], *tr = bus[0].b[0][1];
+                float *L = bus[cur].b[1u + s][0], *R = bus[cur].b[1u + s][1], *tl = bus[cur].b[0][0], *tr = bus[cur].b[0][1];
                 uint32_t ch = eng_pat.chain;
                 fx_setup(s, lfx[s][0], lfx[s][1], lfx[s][2], g.bpm, g.step_len);
                 fx_run(s, L, R, BLK);
-                if ((s == 0u && (ch == CH_12 || ch == CH_123)) || (s == 1u && (ch == CH_23 || ch == CH_123))) { tl = bus[0].b[2u + s][0]; tr = bus[0].b[2u + s][1]; }
+                if ((s == 0u && (ch == CH_12 || ch == CH_123)) || (s == 1u && (ch == CH_23 || ch == CH_123))) { tl = bus[cur].b[2u + s][0]; tr = bus[cur].b[2u + s][1]; }
                 for (i = 0; i < BLK; i++) { tl[i] += L[i]; tr[i] += R[i]; }
             }
-            for (i = 0; i < BLK; i++) { hl[i] = ROOM * bus[0].b[0][0][i]; hr[i] = ROOM * bus[0].b[0][1][i]; }
+            for (i = 0; i < BLK; i++) { hl[i] = ROOM * bus[cur].b[0][0][i]; hr[i] = ROOM * bus[cur].b[0][1][i]; }
+            if (!eng_dry) room_run(hl, hr, BLK, 0.11f, 0.08f);
             tube_run(hl, hr, BLK, (float)eng_tube * (1.0f / 127.0f));
             for (i = 0; i < BLK; i += 2u) { scope[scope_w & 255u] = hl[i] + hr[i]; scope_w++; }
             for (s = 0, p = 0; p < NPT; p++) if (pt[p].on && pt[p].eg > 0.02f) s |= 1u << p;

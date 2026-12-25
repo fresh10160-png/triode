@@ -7,7 +7,7 @@ S = {}
 def g(cat, **k):
     for n, v in k.items(): S[n.replace('_', ' ').replace('8 8', '88').strip()] = (cat, v[0], v[1], v[2])
 b = lambda o, w, **k: (o, w, k)
-g('BASS', AcidSaw=b('wave', 'saw', cut=46, res=100, egi=34, env=78, drv=44, glide=50), AcidSqr=b('wave', 'pulse', cut=46, res=98, egi=34, env=76, drv=50, glide=50),
+g('BASS', AcidSaw=b('wave', 'saw', cut=48, res=84, egi=32, env=78, drv=44, glide=50), AcidSqr=b('wave', 'pulse', cut=48, res=82, egi=32, env=76, drv=50, glide=50),
   MoogBass=b('dual', 'saw+squ', ed1=52, ed2=17, cut=50, egi=24, env=78, res=34, drv=48), FatOct=b('dual', 'saw+saw', ed1=60, ed2=17, cut=58, egi=22, env=74, res=24, drv=40),
   SubSaw=b('dual', 'sin+saw', ed1=30, ed2=64, cut=66, egi=10, env=88, drv=44), DeepSine=b('wave', 'sin', ed1=22, drv=52, cut=84), Reese=b('uni', 'saw3', ed1=64, cut=62, drv=46, mod=('tri', 'cut', 24, 10)),
   DubBass=b('dual', 'sin+squ', ed1=34, ed2=64, cut=58, drv=34), FM_Bass=b('vpm', 'sin', ed1=28, ed2=3, env=88, drv=20, mod=eg('ed1', 88, 34)), FM_Hard=b('vpm', 'sin', ed1=44, ed2=7, env=84, drv=34, mod=eg('ed1', 92, 40)),

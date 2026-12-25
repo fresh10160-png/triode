@@ -4,7 +4,7 @@
 kick) and packed by the firmware's own dsp/pat.c."""
 import math, sys
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
-from eng import *; from sounds import S; from make_sounds import sound
+from eng import *; from eng import _mom; from sounds import S; from make_sounds import sound
 DN = [l.split('\t')[0].strip() for l in open(os.path.join(here, 'drums.txt')) if l.strip()]
 FX = 'rev bpmd sdly mdly grain cho pha ring talk pitch comp dist deci eq lpf hpf'.split()
 SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -12,14 +12,16 @@ def note(s): return 12 * (int(s[-1]) + 1) + SEMI[s[0]] + s.count('#') - s[1:].co
 # where a part stands under the kick, dB (200 ms at the loudest)
 def place(n):
     if n.startswith(('BD', 'BigB')): return 0
-    if n.startswith(('SD', 'Clp')): return -1.5
+    if n.startswith(('SD', 'Clp')): return -0.5
     if n.startswith('RM'): return -7
-    if n.startswith('HH'): return -8.5 if n.endswith('O') else -10
-    if n.startswith('Rid'): return -12
-    if n.startswith(('Crs', 'Rev')): return -10
+    if n.startswith('HH'): return -5.5 if n.endswith('O') else -7.5
+    if n.startswith('Rid'): return -10.5
+    if n.startswith(('Crs', 'Rev')): return -8.5
     if n.startswith(('Shak', 'Cab', 'Tamb', 'Slei', 'Trian')): return -13
     return -7.5
-CAT = {'BASS': -1.5, 'LEAD': -4.5, 'PLUCK': -5., 'CHORD': -4.5, 'PAD': -8., 'KEYS': -5., 'FX': -9.}
+# as separated recordings of the instrument's own patterns have it: the bass four decibels under the drums, all the rest together nine
+CAT = {'BASS': -3.5, 'LEAD': -6., 'PLUCK': -6.5, 'CHORD': -5.5, 'PAD': -8., 'KEYS': -6., 'FX': -10.}
+STAND = {'D6A': 12, 'D6B': 12, 'D7A': -14, 'D7B': -16}       # hats a little to one side, cymbals to the other, where a pattern does not say
 OUT = []
 class P_:
     def __init__(s, name, bpm, bars=1, swing=50, loud=-24., **k):
@@ -30,7 +32,7 @@ class P_:
         s.n = bars * p.last; OUT.append(s)
     def set(s, part, **k): setq(s.p.q[PART[part]], k); return s
     def d(s, part, wave, steps, mix=0, **k):     # x a hit, X with the accent, . none
-        i = PART[part]; s.p.q[i][Q['wave']] = DN.index(wave); st = ''.join(steps.split()); st = (st * 128)[:s.n]; s.at[i] = place(wave) + mix
+        k.setdefault('pan', STAND.get(part, 0)); i = PART[part]; s.p.q[i][Q['wave']] = DN.index(wave); st = ''.join(steps.split()); st = (st * 128)[:s.n]; s.at[i] = place(wave) + mix
         for t, c in enumerate(st):
             if c in 'xX': s.p.trig[i][t >> 3] |= 1 << (t & 7)
             if c == 'X': s.p.trig[9][t >> 3] |= 1 << (t & 7)
@@ -38,7 +40,7 @@ class P_:
     def y(s, part, snd, notes, mix=0, **k):       # C2 a note, C2~ into the next, - held on, . a rest, C2! the accent
         i = PART[part]; q = s.p.q[i]
         for a in range(32): q[a] = sound(snd).q[9][a]
-        s.at[i] = CAT[S[snd][0]] + mix; tk = notes.replace('|', ' ').split(); tk = (tk * 128)[:s.n]; last = None
+        s.at[i] = CAT[S[snd][0]] + mix - 4 * snd.startswith('Acid'); tk = notes.replace('|', ' ').split(); tk = (tk * 128)[:s.n]; last = None
         for t, c in enumerate(tk):
             if c == '.': last = None; continue
             if c == '-':
@@ -67,7 +69,15 @@ class P_:
                 if l < -70: continue
                 q = s.p.q[i]; g = s.want + 3 + w - l; v = q[Q['level']] * 10 ** (g / 40); worst = max(worst, abs(g) if v <= 127 else 0); q[Q['level']] = int(np.clip(round(v), 12, 127))
             if worst < .4: break
-        MUTE.value = 0; TUBE.value = 48; load(s.p); L.eng_play(1); a = run(T); L.eng_play(0); run(.05); return a
+        MUTE.value = 0; TUBE.value = 24                             # and the whole: every pattern as loud as the next one
+        for turn in range(3):
+            load(s.p); L.eng_play(1); a = run(T); L.eng_play(0); run(.05); g = WHOLE + (s.want + 24.) - lufs(a)
+            if abs(g) < .3: break
+            k = min([g] + [40 * math.log10(127 / s.p.q[i][Q['level']]) for i in s.at])
+            for i in s.at: q = s.p.q[i]; q[Q['level']] = int(np.clip(round(q[Q['level']] * 10 ** (k / 40)), 8, 127))
+        return a
+WHOLE = -15.
+def lufs(a): m = sum(_mom(kw(x), 17640)[::4410] for x in a); m = m[m > 1e-7]; m = m[m > m.mean() * .1]; return -.7 + 10 * math.log10(m.mean()) if len(m) else -70.
 up = lambda a, b: (lambda x: a + (b - a) * x)
 arch = lambda a, b: (lambda x: a + (b - a) * math.sin(math.pi * x))
 wob = lambda a, b, n: (lambda x: a + (b - a) * (.5 - .5 * math.cos(2 * math.pi * n * x)))
@@ -83,12 +93,6 @@ p.y('S2', 'HousePno', 'A3 . . A3 . . A3 . . . . . . . . . | F3 . . F3 . . F3 . .
 p.y('S3', 'Min7Stab', R(10) + ' A3 . . A3 . . | ' + R(16) + ' | ' + R(10) + ' A3 . . A3 . . | ' + R(16), fx=2)
 p.y('S4', 'Strings', H('E4', 32) + ' ' + H('C4', 16) + ' ' + H('B3', 16), fx=1)
 p.e(1, 'rev', 50, 50).e(2, 'bpmd', 74, 56).e(3, 'cho', 34, 44)
-
-p = P_('AcidTube', 130, 4, 52)
-p.d('D1', 'BD-99 2', 'X...x...x...x...').d('D2', 'SD-99 1', '....X.......X...' * 3 + '....X.....x.X.xx').d('D4', 'Clp-99 2', '....x.......x...', -2, fx=1).d('D6A', 'HH-99 1C', 'x.x.x.x.x.x.x.xx').d('D6B', 'HH-99 1O', '..x...x...x...x.')
-p.y('S1', 'AcidSaw', 'C2 C2 C3! C2 . Eb2~ C2 . C2 G2! . C2 Bb1~ C2 C3 . | C2 . C2 C3! C2 . F2~ Eb2 C2 . G1 C2~ C3! . Bb1 C2', 1, fx=2)
-p.y('S2', 'AcidSqr', R(32) + ' | . . C4 . . Eb4 . . C4 . . Bb3 . . G3 . | . . C4 . . Eb4 . . F4~ Eb4 . C4 . . Bb3 .', -3, fx=2, pan=20)
-p.m('S1', 'cut', lambda x: 36 + 34 * x + 8 * math.sin(12.57 * x)).m('S1', 'egi', up(86, 112)).e(1, 'rev', 40, 46).e(2, 'bpmd', 88, 40).e(3, 'dist', 60, 80)
 
 p = P_('BoomBap1', 90, 4, 61)
 p.d('D1', 'BD-Hip', 'X..x......xx....X..x..x...x.....').d('D2', 'SD-Dry3', '....X.......X..x....X.......X...').d('D6A', 'HH-Nrm1C', 'x.x.x.x.x.x.x.xx').d('D6B', 'HH-Nrm1O', '..............x.................')
@@ -114,14 +118,6 @@ p.y('S1', 'DubBass', 'F1 . . F1 . . F1 . . . C2 . . Eb1 . . | F1 . . F1 . . F1 .
 p.y('S2', 'DubChord', '. . . F3 . . . . . . F3 . . . . . | . . . F3 . . . . . . . . . . . . | . . . Bb3 . . . . . . Bb3 . . . . . | . . . C4 . . . . . . . . C4 . . .', 1, fx=2).m('S2', 'cut', arch(46, 74))
 p.y('S3', 'WarmPad', H('C4', 32) + ' ' + H('Ab3', 16) + ' ' + H('Bb3', 16), fx=3)
 p.e(1, 'rev', 74, 52).e(2, 'bpmd', 95, 70).e(3, 'pha', 20, 60); p.p.chain = 2
-
-p = P_('MinimalX', 126, 4, 54)
-p.d('D1', 'BD-Syn4', 'X...x...x...x...').d('D2', 'Clp-Nois', '....x.......x...', -3, fx=1).d('D3', 'SynPerc1', '..x..x..........x.....x.........', pan=-30, mod=('eg', 'pitch', 80, 30)).d('D4', 'SynPerc4', '.......x.....x..', pan=28).d('D6A', 'HH-Syn1C', '..x...x...x...x.', 2).d('D5', 'HH-Syn3C', 'xx.xxx.xxx.xxx.x', -4, pan=16)
-p.d('D7A', 'Zap2', '..............................x.', fx=2)
-p.y('S1', 'TechnoBs', 'G1 . . . . . G1 . . . . G1 . . . . | G1 . . . . . G1 . . . Bb1 . . . . .').m('S1', 'ed1', wob(24, 70, 2))
-p.y('S2', 'CombPluk', '. . . . G4 . . . . . . . . . G5 . | . . . . . . . . D5 . . . . . . .', fx=2)
-p.y('S3', 'Min7Stab', R(16) + ' | . . . . . . . G3 . . . . . . . . | ' + R(16) + ' | . . . . . . . G3 . . G3 . . . . .', -1, fx=2)
-p.e(1, 'rev', 40, 50).e(2, 'sdly', 98, 56).e(3, 'deci', 40, 40)
 
 p = P_('Warehous', 136, 4)
 p.d('D1', 'BD-Dist3', 'X...x...x...x...').d('D2', 'Clp-99 1', '....x.......x...', fx=1).d('D6B', 'HH-99 2O', '..x...x...x...x.').d('D7B', 'Rid-99 1', 'x.x.x.x.x.x.x.x.').d('D5', 'BD-Dark', '..x..x.x..x..x.x', -5, fx=3).d('D6A', 'HH-99 2C', 'xxxxxxxxxxxxxxxx', -3)
@@ -167,13 +163,6 @@ p.y('S2', 'TrancePl', 'F4 . F4 C4 . F4 Ab4 . F4 . C5 . Ab4 . F4 . | F4 . F4 Db4 
 p.y('S3', 'SuperSaw', H('Ab4', 16) + ' ' + H('F4', 8) + ' ' + H('G4', 8) + ' ' + H('C5', 16) + ' ' + H('Db5', 8) + ' ' + H('Bb4', 8), -2, fx=3); p.y('S4', 'JunoPad', H('C4', 16) + ' ' + H('Db4', 8) + ' ' + H('Bb3', 8) + ' ' + H('Eb4', 16) + ' ' + H('F4', 8) + ' ' + H('Eb4', 8), 1, fx=1)
 p.e(1, 'rev', 70, 48).e(2, 'bpmd', 88, 56).e(3, 'cho', 30, 50)
 
-p = P_('2 Step', 132, 4, 63)
-p.d('D1', 'BD-Dry2', 'X.........x.....X.....x...x.....').d('D2', 'SD-R&B2', '....X.......X...', fx=1).d('D3', 'RM-Lynn', '.......x..x.......x....x......x.', pan=22).d('D6A', 'HH-CrspC', 'x.xxx.x.x.xxx.x.').d('D6B', 'HH-OldO', '......x.......x.').d('D5', 'Shaker1', '..x...x...x...x.', pan=-20)
-p.y('S1', 'SubSaw', 'C2 . . C2 . . . . Eb2 . . . . C2 . . | Ab1 . . Ab1 . . . . Bb1 . . . . G1 . . | C2 . . C2 . . . . G2 . . Eb2 . . . . | Ab1 . . Ab1 . . . . Bb1 . . . B1~ . . .', 1)
-p.y('S2', 'HouseOrg', '. . . C4 . . . . . . C4 . . . . . | . . . Ab3 . . . . . . Bb3 . . . . .', fx=3); p.y('S3', 'VoxPad', '. . . . . . G4 - - . . . . . . . | . . . . . . . . . . Eb4 - F4 - - .', 3, fx=2)
-p.y('S4', 'Pizzicat', R(32) + ' | C5 . . Eb5 . . G5 . . Eb5 . . C5 . . . | C5 . . Eb5 . . Ab5 . . G5 . . F5 . D5 .', fx=2, pan=18)
-p.e(1, 'rev', 36, 40).e(2, 'bpmd', 88, 52).e(3, 'pha', 30, 40)
-
 p = P_('LoFi Tea', 78, 4, 60, loud=-25.5)
 p.d('D1', 'BD-Jazz', 'X.....xx..x.....X......x..x.....').d('D2', 'SD-Bras1', '....x.......x...', -1).d('D3', 'SD-Crckl', '....x.......x..x', -7).d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D7B', 'Rid-Jazz', 'x.....x.x.....x.')
 p.y('S1', 'Upright', 'Eb2 . . . . . Eb2 . . . Bb1 . . . . . | Ab1 . . . . . Ab1 . . . Db2 . . . D2 . | Eb2 . . . . . G2 . . . Bb2 . . . . . | Ab1 . . . . . C2 . . . Bb1 . . . D2 .', 1)
@@ -194,13 +183,6 @@ p.y('S1', 'E Bass', 'E2 . E3 . E2 . E3 . E2 . E3 . D2 . D3 . | C2 . C3 . C2 . C3
 p.y('S2', 'Strings', 'B4 - - - - - - - E5 - - - D5~ - B4 - | C5 - - - - - - - D5 - - - F#5~ - - - | G5 - - - - - - - E5 - - - F#5~ - G5 - | E5 - - - - - - - D5 - - - B4 - - -', 2, fx=1)
 p.y('S3', 'FunkGtr', '. . E4 E4 . . E4 . . E4 . E4 . . D4 . | . . C4 C4 . . C4 . . D4 . D4 . . D4 .', fx=3, pan=-20); p.y('S4', 'RhodesCh', 'E4 - - . . . E4 . . . . . D4 . . . | C4 - - . . . C4 . . . D4 - - . . .', fx=3)
 p.e(1, 'rev', 50, 44).e(2, 'bpmd', 88, 40).e(3, 'pha', 36, 60)
-
-p = P_('SynPop83', 112, 4)
-p.d('D1', 'BD-Lynn', 'X.....x.X.....x.').d('D2', 'SD-Lynn', '....X.......X...', fx=1).d('D6A', 'HH-LynnC', 'x.x.x.x.x.x.x.x.').d('D6B', 'HH-LynnO', '..............x.').d('D5', 'Tom-Simm', '..........................x.x.xx', pan=20, mod=('eg', 'pitch', 70, 26)).d('D4', 'Clp-88 1', '............x...', -3, fx=1)
-p.y('S1', 'MoogBass', 'A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 G1 G1 G2 G1 | F1 F1 F2 F1 F1 F1 F2 F1 G1 G1 G2 G1 G1 G1 G2 G1')
-p.y('S2', 'JunoPad', H('E4', 16) + ' ' + H('C4', 8) + ' ' + H('D4', 8), 2, fx=3); p.y('S3', 'FM Bell', 'A5 . E5 . C5 . . . B5 . G5 . D5 . . . | A5 . F5 . C5 . . . B5 . G5 . D5 . . .', fx=2)
-p.y('S4', 'PWM Lead', R(32) + ' | E5 - - D5 - - C5 - B4 - - - G4 - - . | A4 - - - C5 - - - D5 - - - B4 - G4 -', fx=2); p.y('S5', 'Brass', R(32) + ' | A3 . A3 . . . . . . . . . G3 . G3 . | F3 - - . . . . . G3 - - . . . . .', fx=1)
-p.e(1, 'rev', 64, 48).e(2, 'bpmd', 88, 44).e(3, 'cho', 40, 46)
 
 p = P_('MetalWrk', 125, 4)
 p.d('D1', 'BD-Dist6', 'X.....x.x..x....X.....x.x.x.....').d('D2', 'SD-Ambi2', '....X.......X...').d('D3', 'Junk1', '..x..x....x..x..', pan=-34, fx=2).d('D4', 'Junk2', '.......x.......x', pan=34, fx=2).d('D6A', 'HH-Syn2C', 'x.xxx.xxx.xxx.xx').d('D7A', 'Rev-SD1', '..........................x.....')
@@ -227,12 +209,6 @@ p.y('S2', 'SineLead', 'C6 - - - Bb5~ - Ab5 - - - - . F5 - Ab5~ - | Bb5 - - - Ab5
 p.y('S3', 'PianoChd', 'F4 . . . F4 . . . F4 . . . F4 . . . | F4 . . . F4 . . . Bb3 . . . Bb3 . . .', 1); p.y('S4', 'Strings', H('C5', 16) + ' ' + H('Ab4', 8) + ' ' + H('Bb4', 8), 0, fx=1)
 p.e(1, 'rev', 44, 42).e(2, 'bpmd', 95, 40).e(3, 'cho', 30, 40)
 
-p = P_('Grainy', 108, 4)
-p.d('D1', 'BD-Digi', 'X..x....x.x..x..X..x......x..xx.').d('D2', 'SD-Syn1', '....X..x....X...', fx=3).d('D3', 'Zap1', '..x......x....x.', pan=-28).d('D4', 'Scratch1', '...........x........x...........', pan=28).d('D6A', 'HH-Syn2C', 'xx.x.xx.xx.x.xxx', fx=3).d('D5', 'GtrWah', '......x.........', pan=20, fx=2)
-p.y('S1', 'FM Hard', 'C2 . C2 . . Eb2 . C2 . . G1 . Bb1 . . . | C2 . . C3 . Eb2 . . C2 . F2 . . Gb2 . .', 1).m('S1', 'ed2', lambda x: [7, 7, 11, 13, 7, 9, 7, 23][int(x * 8)], True)
-p.y('S2', 'VoxPad', 'G4 - - . Bb4 - . . F4 - - - . . . . | Eb4 - - . G4 - . . D4 - - - . . . .', 2, fx=1); p.y('S3', 'Bleeps', 'C5 . . C6 . . G5 . . . . . C4 . . .', 0, pan=18, fx=2)
-p.e(1, 'bpmd', 81, 58).e(2, 'rev', 60, 46).e(3, 'grain', 60, 80).m(3, 0, lambda x: 60 if x < .7 else 96)
-
 p = P_('VoxBox', 126, 4)
 p.d('D1', 'BD-99 1', 'X...x...x...x...').d('D2', 'Clp-99 1', '....x.......x...', fx=1).d('D6B', 'HH-Syn1O', '..x...x...x...x.', 1).d('D6A', 'HH-Syn1C', 'x.xxx.xxx.xxx.xx').d('D3', 'SynPerc5', '.....x....x.....', pan=-26, fx=2)
 p.y('S1', 'HooverBs', 'G1 . G1 G2 . G1 . G1 Bb1 . Bb2 . C2 . C3 .'); p.y('S2', 'MinStab', 'G3 - - - . . G3 - . . F3 - - - . . | Eb3 - - - . . F3 - . . G3 - - - . .', 1, fx=3, env=90)
@@ -257,12 +233,6 @@ p.y('S1', 'ChipLead', 'C5 E5 G5 C6 G5 E5 C5 E5 A4 C5 E5 A5 E5 C5 A4 C5 | F4 A4 C
 p.y('S3', 'ChipLead', 'G5 - - - E5 - C5 - E5 - - - - - . . | A5 - - - F5 - C5 - D5 - - - B4 - . . | C6 - - - G5 - E5 - A5 - - - - - . . | F5 - - - A5 - C6 - B5 - - - G5 - . .', 1, ed1=20)
 p.e(1, 'deci', 30, 50).e(2, 'bpmd', 74, 36).e(3, 'rev', 30, 30)
 
-p = P_('PsyGlobe', 145, 4)
-p.d('D1', 'BD-Syn1', 'X...x...x...x...').d('D6B', 'HH-99 3O', '..x...x...x...x.', 1).d('D2', 'SD-Syn1', '....x.......x...', -3).d('D3', 'Zap2', '.......x..............x.........', pan=-30, fx=2).d('D6A', 'HH-99 2C', 'xxxxxxxxxxxxxxxx', -3)
-p.y('S1', 'FatOct', '. E1 E1 E1 . E1 E1 E1 . E1 E1 E1 . E1 E1 E1', env=62); p.y('S2', 'SyncLead', 'E3 . E3 F3 . E3 . G3 E3 . D3 E3 . . B2 . | E3 . E3 F3 . E3 . Bb3 A3 . G3 F3 . . D3 .', fx=2, env=74).m('S2', 'cut', wob(60, 118, 2))
-p.y('S3', 'ResoPluk', R(12) + ' B4 B4 C5 B4 | ' + R(16) + ' | ' + R(8) + ' E5 E5 F5 E5 D5 . B4 . | ' + R(16), pan=24, fx=1); p.y('S4', 'Laser', R(48) + ' E4 ' + R(15), fx=1)
-p.e(1, 'rev', 60, 50).e(2, 'bpmd', 74, 54).e(3, 'pha', 24, 70)
-
 p = P_('Downtown', 88, 4, 57)
 p.d('D1', 'BD-Ambi', 'X.........x.....X......x..x.....').d('D2', 'SD-Brk4', '....X.......X...').d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D3', 'RM-DDD', '.......x..............x..x......', pan=20, fx=2)
 p.y('S1', 'SubSaw', 'C2 - . . . . C2 . . . . G1 Bb1 . . . | C2 - . . . . C2 . . . Eb2 . F2 . . . | Ab1 - . . . . Ab1 . . . . Eb2 C2 . . . | G1 - . . . . G1 . . . B1 . D2 . . .', 1); p.y('S2', 'StrChord', H('C4', 32) + ' ' + H('Ab3', 16) + ' ' + H('G3', 16), 0, fx=1)
@@ -286,10 +256,67 @@ p.y('S1', 'E Bass', 'F1 . . F1 . . Ab1 . . . C2 . . Bb1 . . | Db2 . . Db2 . . C2
 p.y('S3', 'Brass', R(16) + ' | . . . . . . . . Db4 . . C4 - - . . | ' + R(16) + ' | . . . . . . . . F4 . . Eb4~ - C4 - .', 0, fx=1); p.y('S4', 'Sax', 'C5 - Ab4~ - F4 - - . . . . . . . . . | ' + R(16) + ' | C5 - Eb5~ - F5 - - - Eb5~ - C5 - . . . . | ' + R(16), -1, fx=2, pan=14)
 p.e(1, 'rev', 44, 42).e(2, 'bpmd', 95, 44).e(3, 'pha', 24, 40).acc(50)
 
+# ---- slow, heavy, warm: what two triodes are for
+UB = 'G1 - - - - - - - G1 - - - F1~ - G1 - | G1 - - - - - - - Bb1 - - - A1~ - F1 - | Eb1 - - - - - - - Eb1 - - - D1~ - Eb1 - | F1 - - - - - - - D1 - - - F#1 - - -'
+p = P_('Undertow', 76, 4)
+p.d('D1', 'BD-Ambi', 'X.....x...X.....X.....x...X..x..', 1).d('D2', 'SD-Ambi1', '....X.......X...', 1, fx=1).d('D3', 'SD-Brk1', '....x.......x..........x.x......', -5, pan=-10).d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D6B', 'HH-OldO', '..............x.' + '.' * 16)
+p.d('D4', 'RM-Ambi2', '..........x............x......x.', -3, fx=2, pan=24).d('D5', 'Tambouri', '....x.......x...', 1, pan=-26).d('D7B', 'Rid-Edg1', 'x...x...x...x...', -2)
+p.y('S1', 'Reese', UB, 1.5).y('S5', 'DeepSine', UB, -1).y('S2', 'DarkPad', ' '.join(H(a, 16) for a in ('G3', 'Bb3', 'Eb3', 'D3')), 2, fx=3)
+p.y('S3', 'Strings', H('D5', 16) + ' ' + H('D5', 8) + ' ' + H('C5', 8) + ' ' + H('Bb4', 16) + ' ' + H('A4', 16), 1, fx=1)
+p.y('S4', 'E Piano', '. . . . D4 . . G4 . . Bb4 . A4 . . . | F4 - - - . . . . . . . . . . . . | . . . . G4 . . Bb4 . . D5 . C5 . . . | A4 - - - . . F#4 . D4 . . . . . . .', 1, fx=2)
+p.e(1, 'rev', 88, 60).e(2, 'bpmd', 95, 54).e(3, 'cho', 22, 50).acc(44)
+p = P_('Undertw2', 76, 4)
+p.d('D1', 'BD-Ambi', 'X.....x.x.X.....X.....x.x.X..x..', 1).d('D2', 'SD-Ambi1', '....X.......X.......X.......X.x.', 1, fx=1).d('D3', 'SD-Brk1', '....x..x.x..x.......x..x.x..x..x', -3, pan=-10).d('D6A', 'HH-OldC', 'xxx.xxx.xxx.xxx.').d('D6B', 'HH-OldO', '..............x.')
+p.d('D4', 'Tom-NrmL', '.' * 48 + '..........x.x.xx', 1, fx=1, pan=20).d('D5', 'Tambouri', 'x.x.x.x.', 1, pan=-26).d('D7B', 'Rid-Edg2', 'x...x...x...x...', 1).d('D7A', 'Crs-Norm', 'x' + '.' * 63, 1, fx=1)
+p.y('S1', 'Reese', UB, 1.5).y('S5', 'DeepSine', UB, -1).y('S2', 'DarkPad', ' '.join(H(a, 16) for a in ('G3', 'Bb3', 'Eb3', 'D3')), 2, fx=3)
+p.y('S3', 'Strings', H('G5', 16) + ' ' + H('F5', 16) + ' ' + H('D5', 8) + ' ' + H('Eb5', 8) + ' ' + H('D5', 8) + ' ' + H('A5', 8), 2.5, fx=1)
+p.y('S4', 'DistLead', H('G3', 12) + ' F3~ - G3 - | ' + H('G3', 8) + ' ' + H('Bb3', 4) + ' ' + H('A3', 4) + ' | ' + H('Eb3', 12) + ' D3~ - Eb3 - | ' + H('F3', 8) + ' ' + H('D3', 4) + ' ' + H('F#3', 4), 1, fx=1).m('S4', 'cut', up(48, 84))
+p.e(1, 'rev', 88, 60).e(2, 'bpmd', 95, 54).e(3, 'cho', 22, 50).acc(44)
+
+p = P_('Concrete', 91, 4, 60)
+p.d('D1', 'BD-Hip', 'X..x...x..x.....X......x..xx....', 1).d('D2', 'SD-Brk4', '....X.......X...', 1).d('D3', 'SD-Dry3', '....x..x.x..x.......x..x....x..x', -5, pan=-12).d('D6A', 'HH-Nrm1C', 'x.x.x.xxx.x.x.x.').d('D6B', 'HH-Nrm1O', '..............x.' + '.' * 16)
+p.d('D5', 'Tambouri', '....x.......x...', pan=-24).d('D4', 'RM-Dry', '..........x.....' + '......x.......x.', -3, pan=22, fx=2)
+CB = 'A1 - - A1 . . . C2 - . A1 . G1 - . . | F1 - - F1 . . . A1 - . F1 . E1 - . . | D2 - - D2 . . . F2 - . D2 . C2 - . . | E1 - - E1 . . . G#1 - . B1 . E2 - D2 .'
+p.y('S1', 'SubSaw', CB, 1.5).y('S5', 'Upright', CB, -1).y('S2', 'DubChord', H('A3', 6) + ' . . . . A3 . . . . . | ' + H('F3', 6) + ' . . . . F3 . . . . . | ' + H('D4', 6) + ' . . . . D4 . . . . . | ' + H('E3', 6) + ' . . . . E3 . . . . .', 1.5, fx=3, res=16, cut=62, env=96).ch('S2', 'm7', 'M7', 'm7', '7s')
+p.y('S3', 'Strings', H('E5', 14) + ' . . | ' + H('E5', 14) + ' . . | ' + H('F5', 14) + ' . . | ' + H('D5', 14) + ' . .', 1, fx=1)
+p.y('S4', 'Vibes', R(32) + ' | . . . . . . A4 . C5 . . D5 . . E5 . | . . . . D5 . . B4 . . G#4 . . . . .', 1, fx=2, pan=16)
+p.e(1, 'rev', 40, 44).e(2, 'bpmd', 88, 46).e(3, 'pha', 22, 46).acc(48)
+
+p = P_('Breaker', 127, 4)
+p.d('D1', 'BD-Break', 'X..x......x.x...X..x..x...x.....', 1).d('D2', 'SD-Brk2', '....X..x.x..X..x' * 3 + '....X..x.x..X.xx', 1).d('D3', 'SD-Brk4', '....x.......x...', -2, pan=-10).d('D6A', 'HH-CrspC', 'x.xxx.xxx.xxx.xx').d('D6B', 'HH-CrspO', '..x.......x.....')
+p.d('D4', 'Cng-Hi2', '...x..x....x..x.', -2, pan=26).d('D5', 'Tambouri', 'x.x.x.x.x.x.x.x.', pan=-26).d('D7A', 'Crs-99 2', 'x' + '.' * 63, fx=1)
+p.y('S1', 'GrowlBs', 'A1 A1 . A1 . . A1 . C2 . A1 . G1 . E1 G1 | A1 A1 . A1 . . A1 . D2 . C2~ A1 . G1 . G1', 1.5, res=36).y('S5', 'DeepSine', 'A1 - - - - - - - C2 - - - G1 - - - | A1 - - - - - - - D2 - - - G1 - - -', 0)
+p.y('S2', 'RaveMin', 'A3 . . A3 . . A3 . . . . . . . . . | ' + R(16) + ' | A3 . . A3 . . A3 . . . . . . . C4 . | . . C4 . . . . . . . . . . . . .', 1, fx=2); p.y('S3', 'Strings', H('E5', 16) + ' ' + H('D5', 16) + ' ' + H('C5', 16) + ' ' + H('D5', 8) + ' ' + H('G5', 8), 1.5, fx=1)
+p.y('S4', 'OrchHit', 'A3 ' + R(47) + ' | . . . . . . . . . . G3 . . G3 . .', 2, fx=1); p.e(1, 'rev', 56, 48).e(2, 'bpmd', 74, 44).e(3, 'dist', 40, 70)
+
+p = P_('Chamber', 100, 4, 54)
+p.d('D1', 'BD-R&B', 'X.....x...x.....X..x..x...x...x.', 1).d('D2', 'SD-R&B1', '....X.......X...', 1, fx=1).d('D3', 'SD-Dry5', '....x..x....x..x', -5).d('D6A', 'HH-Nrm2C', 'x.x.x.x.x.x.x.x.').d('D6B', 'HH-Nrm2O', '......x.........').d('D5', 'Shaker2', 'x.xxx.xxx.xxx.xx', -2, pan=-24).d('D7A', 'Crs-Norm', 'x' + '.' * 63, fx=1)
+p.y('S1', 'E Bass', 'C2 - - C2 . . . . G1 - - . Bb1 - . . | Ab1 - - Ab1 . . . . Eb2 - - . C2 - . . | F1 - - F1 . . . . C2 - - . Ab1 - . . | G1 - - G1 . . . . D2 - - . B1 - . .', 1.5)
+p.y('S5', 'DeepSine', ' '.join(H(a, 15) + ' .' for a in ('C2', 'Ab1', 'F1', 'G1')), -1); p.y('S2', 'StrChord', ' '.join(H(a, 15) + ' .' for a in ('C4', 'Ab3', 'F3', 'G3')), 3, fx=1)
+p.y('S3', 'Harp', 'C5 . G4 . Eb4 . G4 . C5 . Eb5 . G5 . Eb5 . | C5 . Ab4 . Eb4 . Ab4 . C5 . Eb5 . Ab5 . Eb5 . | C5 . Ab4 . F4 . Ab4 . C5 . F5 . Ab5 . F5 . | B4 . G4 . D4 . G4 . B4 . D5 . G5 . F5 .', 0, fx=2, pan=14)
+p.y('S4', 'Choir', H('G5', 16) + ' ' + H('Eb5', 16) + ' ' + H('F5', 16) + ' ' + H('D5', 16), 2, fx=1); p.e(1, 'rev', 84, 56).e(2, 'bpmd', 88, 48).e(3, 'cho', 30, 50).acc(46)
+
+p = P_('Basement', 123, 4, 57)
+p.d('D1', 'BD-99 2', 'X...x...x...x...', 1).d('D2', 'Clp-R&B1', '....x.......x...', 1, fx=1).d('D3', 'SD-Dry1', '....x.......x..x', -4).d('D6B', 'HH-99 1O', '..x...x...x...x.', 1).d('D6A', 'HH-99 1C', 'x..xx..xx..xx..x').d('D4', 'RM-DDD', '...x..x....x..x.', -2, fx=2, pan=22).d('D5', 'Cng-Lo1', '......x..x......', pan=-24)
+p.y('S1', 'OrganBs', 'F1 . . F1 . . F1 . . Ab1 . . C2 . Eb2 . | F1 . . F1 . . F1 . . Ab1 . . Bb1 . . . | Db2 . . Db2 . . Db2 . . F2 . . Ab1 . . . | C2 . . C2 . . C2 . . E2 . . G1 . . .', 1)
+p.y('S5', 'DeepSine', ' '.join(H(a, 15) + ' .' for a in ('F1', 'F1', 'Db2', 'C2')), -1); p.y('S2', 'Min7Stab', '. . F3 - . . F3 . . . F3 - - . . . | . . F3 - . . F3 . . . . . . . . . | . . Db4 - . . Db4 . . . Db4 - - . . . | . . C4 - . . C4 . . . C4 - - . . .', 2, fx=2).ch('S2', 'm7', 'm7', 'M7', '7s').m('S2', 'cut', arch(56, 84))
+p.y('S3', 'Strings', H('C5', 32) + ' ' + H('Ab4', 16) + ' ' + H('Bb4', 16), 2, fx=1); p.y('S4', 'Vibes', R(8) + ' C5 . . Eb5 . . F5 . | . . . . ' + R(12) + ' | ' + R(8) + ' Ab5 . . G5 . . F5 . | . . Eb5 . ' + R(12), 0, fx=2, pan=16)
+p.e(1, 'rev', 60, 50).e(2, 'bpmd', 88, 50).e(3, 'cho', 30, 50); p.p.chain = 2
+
+p = P_('Voltage', 113, 4)
+p.d('D1', 'BD-Dry4', 'X...x...x...x..xX...x...x..xx...', 1).d('D2', 'SD-Dry6', '....X.......X...', 1).d('D3', 'Clp-99 1', '....x.......x.......x.......x.x.', -1, fx=1).d('D6A', 'HH-Nrm1C', 'xxx.xxx.xxx.xxx.').d('D6B', 'HH-Nrm1O', '..x...x...x...x.', -1).d('D5', 'Tambouri', 'x.x.x.x.', pan=-26).d('D7A', 'Crs-99 1', 'x' + '.' * 63, fx=1)
+VB = 'E1 . E1 E2 . E1 G1 . A1 . . A1 G1 . E1 . | E1 . E1 E2 . E1 G1 . B1 . A1 . G1 . D1 . | C2 . C2 C3 . C2 E2 . D2 . . D2 C2 . B1 . | A1 . A1 A2 . A1 C2 . B1 . . B1 B1 . D#2 .'
+p.y('S1', 'DistBass', VB, 2).y('S5', 'SubSaw', VB, -1).y('S2', 'HouseOrg', H('E4', 7) + ' . . . . . E4 - . . | ' + H('E4', 7) + ' . . . . . D4 - . . | ' + H('C4', 7) + ' . . . . . C4 - . . | ' + H('A3', 7) + ' . . . . . B3 - . .', 1, fx=3, env=104)
+p.y('S3', 'Strings', H('B5', 16) + ' ' + H('G5', 16) + ' ' + H('E5', 8) + ' ' + H('G5', 8) + ' ' + H('F#5', 8) + ' ' + H('D#5', 8), 2, fx=1); p.y('S4', 'SyncLead', R(32) + ' | . . . . G4 - E4 . . . G4 - A4~ - B4 . | . . . . E4 - A4 . . . F#4 - - - . .', 0, fx=2)
+p.e(1, 'rev', 50, 46).e(2, 'bpmd', 88, 44).e(3, 'pha', 24, 50)
+
 p = P_('Init', 120)
 for a, w in zip('D1 D2 D3 D4 D5 D6A D6B D7A D7B'.split(), ('BD-99 1', 'SD-99 1', 'RM-88', 'Clp-99 1', 'Tom-99', 'HH-99 1C', 'HH-99 1O', 'Crs-99 1', 'Rid-99 1')): p.d(a, w, '.')
 for a, w in zip('S1 S2 S3 S4 S5'.split(), ('MoogBass', 'Min7Stab', 'SawLead', 'WarmPad', 'FM Bell')): p.y(a, w, '.')
 p.set('S2', fx=2).set('S3', fx=2).set('S4', fx=1).set('S5', fx=2).set('D4', fx=1).e(1, 'rev', 56, 48).e(2, 'bpmd', 88, 50).e(3, 'cho', 30, 50); p.init = 1
+
+ORDER = 'Undertow|Undertw2|Concrete|Breaker|Chamber|Basement|Voltage|Trap 808|WestSide|BoomBap1|BigBeats|Jungle 1|HalfTime|Downtown|LoFi Tea|SoulChop|TubeHous|DiscoVlv|DeepDub|Elektro|TranceUp|Warehous|Hoover92|MetalWrk|Dembow|AfroPerc|VoxBox|Twelve8|PixelRun|PWM Pads|Ambient1|DroneLab|Init'.split('|')
+OUT.sort(key=lambda x: ORDER.index(bytes(x.p.name).decode().strip())); assert len(OUT) == len(ORDER)
 
 if __name__ == '__main__':
     songs = []; base_l = {}

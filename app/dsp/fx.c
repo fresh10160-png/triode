@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "fx.h"
-#include "fastmath.h"
+#include "hot.h"
 #include "hb.h"
 #define AI static inline __attribute__((always_inline))
 #define Q 8192.0f                        /* full scale in the 16-bit delays: 12 dB of room */
@@ -341,9 +341,9 @@ static void comp(fx_t *f, float *l, float *r, uint32_t n)
     for (i = 0; i < 2u; i++) {
         float *b = i ? r : l, *t = w1_;
         uint32_t k;
-        hb_up(f->hu[i], b, n, t, wh);
+        FAR(hb_up)(f->hu[i], b, n, t, wh);
         for (k = 0; k < 2u * n; k++) t[k] = 1.2f * tsat(t[k] * 0.8333f);
-        hb_down(f->hd[i], t, n, b, wh);
+        FAR(hb_down)(f->hd[i], t, n, b, wh);
     }
 }
 static void dist(fx_t *f, float *l, float *r, uint32_t n)       /* the curve at four times the rate; 64 at a time */
@@ -356,9 +356,9 @@ static void dist(fx_t *f, float *l, float *r, uint32_t n)       /* the curve at 
         f->hp[0] += (x - f->hp[0]) * 0.008f;
         m[i] = (x - f->hp[0]) * g;
     }
-    hb_up(f->hu[0], m, n, t, wh); hb_up(f->hu[1], t, 2u * n, u, wh);
+    FAR(hb_up)(f->hu[0], m, n, t, wh); FAR(hb_up)(f->hu[1], t, 2u * n, u, wh);
     for (i = 0; i < 4u * n; i++) u[i] = u[i] > 0.0f ? tsat(u[i]) : 0.82f * tsat(u[i] * 1.3f);
-    hb_down(f->hd[1], u, 2u * n, t, wh); hb_down(f->hd[0], t, n, m, wh);
+    FAR(hb_down)(f->hd[1], u, 2u * n, t, wh); FAR(hb_down)(f->hd[0], t, n, m, wh);
     for (i = 0; i < n; i++) {
         float y = m[i];
         f->hp[1] += (y - f->hp[1]) * 0.0015f; y -= f->hp[1];
@@ -493,9 +493,9 @@ void tube_run(float *l, float *r, uint32_t n, float gain)
     if (tt_g < 0.0f || fm_fabsf(gain - tt_g) > 0.004f) tube_table(tt_g < 0.0f ? gain : tt_g + clampf(gain - tt_g, -0.03f, 0.03f));
     for (c = 0; c < 2u; c++) {
         float *b = c ? r : l, dc = tz[c], *t = w1_;
-        hb_up(hu[c], b, n, t, wh);
+        FAR(hb_up)(hu[c], b, n, t, wh);
         for (i = 0; i < 2u * n; i++) t[i] = tube1(t[i]);
-        hb_down(hd[c], t, n, b, wh);
+        FAR(hb_down)(hd[c], t, n, b, wh);
         for (i = 0; i < n; i++) { dc += (b[i] - dc) * 0.0004f; b[i] -= dc; }
         tz[c] = dc;
     }
