@@ -5,7 +5,7 @@
 #include "plat.h"
 #define APP_NAME "TRIODE"
 #ifndef APP_VERSION
-#define APP_VERSION "0.5.0"
+#define APP_VERSION "0.6.0"
 #endif
 #define APP_SPLASH                       /* the boot screen is the start's first picture (screen.h draw_intro) */
 #define APP_BLOCK 128u

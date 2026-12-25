@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "fx.h"
 #include "fastmath.h"
+#include "hb.h"
 #define AI static inline __attribute__((always_inline))
 #define Q 8192.0f                        /* full scale in the 16-bit delays: 12 dB of room */
 typedef struct { int16_t *m; uint32_t n, w; } line_t;            /* a delay line of any length */
@@ -15,11 +16,16 @@ typedef struct {
     float p1, p2, p3, p4;                /* gliding coefficients */
     uint32_t pos, glen, gint, gt;        /* grain shifter */
     line_t rv[12]; float rd[8], rdc;
+    float hu[2][HB_UP], hd[2][HB_DN];    /* the curves' way up in rate and down again: two channels, or two octaves */
     uint8_t fresh, armed;
     uint32_t clr;                        /* how much of the memory is wiped */
     uint32_t quiet;                      /* samples since anything went in or came out */
 } fx_t;
 static fx_t F[3];
+float *fx_work;                          /* room to work in, 1024 floats: the effects run one after another, on one core */
+#define w1_ (fx_work)
+#define w2_ (fx_work + 256)
+#define wh (fx_work + 512)
 static int16_t *mem_at; static uint32_t mem_n;
 
 AI float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
@@ -330,26 +336,35 @@ static void comp(fx_t *f, float *l, float *r, uint32_t n)
         f->env += (a - f->env) * (a > f->env ? at : re);
         g = f->env > thr ? fm_powf(thr / f->env, 0.8f) : 1.0f;
         g *= mk;
-        l[i] = 1.2f * tsat(l[i] * g * 0.8333f); r[i] = 1.2f * tsat(r[i] * g * 0.8333f);
+        l[i] *= g; r[i] *= g;
+    }
+    for (i = 0; i < 2u; i++) {
+        float *b = i ? r : l, *t = w1_;
+        uint32_t k;
+        hb_up(f->hu[i], b, n, t, wh);
+        for (k = 0; k < 2u * n; k++) t[k] = 1.2f * tsat(t[k] * 0.8333f);
+        hb_down(f->hd[i], t, n, b, wh);
     }
 }
-static void dist(fx_t *f, float *l, float *r, uint32_t n)
+static void dist(fx_t *f, float *l, float *r, uint32_t n)       /* the curve at four times the rate; 64 at a time */
 {
-    float d = f->e1 / 127.0f, g = 1.5f * fm_exp2f(7.5f * d), lev = f->e2 / 127.0f, w = f->z[0];
+    float d = f->e1 / 127.0f, g = 1.5f * fm_exp2f(7.5f * d), lev = f->e2 / 127.0f, *m = l, *t = w1_, *u = w2_;
     uint32_t i;
     lev = lev * lev * 1.1f;
     for (i = 0; i < n; i++) {
-        float x = 0.5f * (l[i] + r[i]), a, b, y;
-        f->hp[0] += (x - f->hp[0]) * 0.008f; x -= f->hp[0];
-        x *= g;
-        a = 0.5f * (w + x); b = x; w = x;                                            /* twice the rate */
-#define DC(v) ((v) > 0.0f ? tsat(v) : 0.82f * tsat((v) * 1.3f))
-        y = 0.5f * (DC(a) + DC(b));
+        float x = 0.5f * (l[i] + r[i]);
+        f->hp[0] += (x - f->hp[0]) * 0.008f;
+        m[i] = (x - f->hp[0]) * g;
+    }
+    hb_up(f->hu[0], m, n, t, wh); hb_up(f->hu[1], t, 2u * n, u, wh);
+    for (i = 0; i < 4u * n; i++) u[i] = u[i] > 0.0f ? tsat(u[i]) : 0.82f * tsat(u[i] * 1.3f);
+    hb_down(f->hd[1], u, 2u * n, t, wh); hb_down(f->hd[0], t, n, m, wh);
+    for (i = 0; i < n; i++) {
+        float y = m[i];
         f->hp[1] += (y - f->hp[1]) * 0.0015f; y -= f->hp[1];
         f->lp[0] += (y - f->lp[0]) * 0.55f;
         l[i] = r[i] = f->lp[0] * lev;
     }
-    f->z[0] = w;
 }
 static void deci(fx_t *f, float *l, float *r, uint32_t n)
 {
@@ -423,7 +438,7 @@ void fx_run(uint32_t s, float *l, float *r, uint32_t n)
     case FX_TALK: talk(f, l, r, n); break;
     case FX_PITCH: pitch(f, l, r, n); break;
     case FX_COMP: comp(f, l, r, n); break;
-    case FX_DIST: dist(f, l, r, n); break;
+    case FX_DIST: for (i = 0; i < n; i += 64u) dist(f, l + i, r + i, n - i < 64u ? n - i : 64u); break;
     case FX_DECI: deci(f, l, r, n); break;
     case FX_EQ: eq(f, l, r, n); break;
     case FX_LPF: filt(f, l, r, n, 0); break;
@@ -440,7 +455,7 @@ void fx_run(uint32_t s, float *l, float *r, uint32_t n)
 static const float T50[20] = {0, .0355f, .104f, .174f, .242f, .309f, .374f, .439f, .493f, .547f, .595f, .638f, .673f, .708f, .737f, .767f, .803f, .841f, .883f, .915f};
 static const float T100[20] = {0, .0450f, .133f, .222f, .304f, .373f, .429f, .480f, .517f, .552f, .578f, .602f, .617f, .639f, .657f, .682f, .706f, .735f, .772f, .800f};
 #define TN 160
-static float tt[TN + 2], tt_g = -1.0f, tz[2][3];
+static float tt[TN + 2], tt_g = -1.0f, tz[2];
 static float tpt(const float *t, float x)      /* x in full scale */
 {
     float p = x * 20.0f + 0.5f, f;
@@ -473,19 +488,15 @@ AI float tube1(float x)
 }
 void tube_run(float *l, float *r, uint32_t n, float gain)
 {
+    static float hu[2][HB_UP], hd[2][HB_DN];
     uint32_t i, c;
     if (tt_g < 0.0f || fm_fabsf(gain - tt_g) > 0.004f) tube_table(tt_g < 0.0f ? gain : tt_g + clampf(gain - tt_g, -0.03f, 0.03f));
     for (c = 0; c < 2u; c++) {
-        float *b = c ? r : l, w = tz[c][0], y1 = tz[c][1], dc = tz[c][2];
-        for (i = 0; i < n; i++) {
-            float x = b[i], ya = tube1(0.5f * (w + x)), yb = tube1(x), y;
-            w = x;
-            y = 0.25f * y1 + 0.5f * ya + 0.25f * yb;
-            y = 0.5f * y + 0.5f * yb;                    /* half of the smoothing is given back: flat to 15 kHz within 1 dB */
-            y1 = yb;
-            dc += (y - dc) * 0.0004f;
-            b[i] = y - dc;
-        }
-        tz[c][0] = w; tz[c][1] = y1; tz[c][2] = dc;
+        float *b = c ? r : l, dc = tz[c], *t = w1_;
+        hb_up(hu[c], b, n, t, wh);
+        for (i = 0; i < 2u * n; i++) t[i] = tube1(t[i]);
+        hb_down(hd[c], t, n, b, wh);
+        for (i = 0; i < n; i++) { dc += (b[i] - dc) * 0.0004f; b[i] -= dc; }
+        tz[c] = dc;
     }
 }

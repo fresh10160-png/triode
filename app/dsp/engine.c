@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The machine around the voices: fourteen parts, their modulation and envelopes, the mixer, the sequencer with its
  * swing, rolls, accents and motion, the arpeggiator. */
+#define DRUM_FN
 #include "engine.h"
 #include "synth.h"
 #include "fx.h"
@@ -558,6 +559,7 @@ void eng_render(float *l, float *r, uint32_t n)
                 else { job(0x3FFFu & ~m2); job(m2 | 0x80000000u); }
                 for (i = 0; i < 4u * 2u * BLK; i++) (&bus[0].b[0][0][0])[i] += (&bus[1].b[0][0][0])[i];
             } else job(0x3FFFu);
+            fx_work = &bus[1].b[0][0][0];    /* the second core's share is mixed in: free until the next block */
             for (s = 0; s < 3u; s++) {
                 float *L = bus[0].b[1u + s][0], *R = bus[0].b[1u + s][1], *tl = bus[0].b[0][0], *tr = bus[0].b[0][1];
                 uint32_t ch = eng_pat.chain;
