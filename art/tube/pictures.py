@@ -42,6 +42,5 @@ def icon(S=1296, w=38, cy=73, x0=30, y0=25.5, x1=78, y1=84.5, rad=9, heat=.50): 
 if __name__ == "__main__":
     W = dict(quality=90, method=6)
     for n, h in (("warm", .10), ("hot", .50)): save(two("pair", h), RES / f"drawable-nodpi/tubes_{n}.webp", 640, **W)
-    a = icon(); save(a, RES / "drawable-xxxhdpi/icon_bg.webp", 432, quality=94, method=6); save(a[216:1080, 216:1080], ROOT / "site/img/icon.png", 192)
     for n, h in (("cold", 0), ("hot", .50)): save(two("wide", h), ROOT / f"site/img/tubes-{n}.webp", 1100, **W)
     for n, h in (("cold", 0), ("hot", .42)): save(small(h), ROOT / f"app/tools/tube-{n}.png")
