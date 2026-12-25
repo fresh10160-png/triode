@@ -1,6 +1,6 @@
 # TRIODE
 
-![TRIODE: the front panel on a phone, the FM-1's screen over its corner](site/img/triode.jpg)
+[![TRIODE: the front panel on a phone, the FM-1's screen beside it. Watch the film, 27 seconds](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
 
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
 alone too, the phone is the front panel. The second of the HALFBOX series, after [APM-5](https://github.com/fresh10160-png/apm5):
@@ -9,8 +9,6 @@ old grooveboxes rebuilt as two halves.
 **[Install](https://fresh10160-png.github.io/triode/install/)** the firmware and the app from one page ·
 **[Listen, watch, read](https://fresh10160-png.github.io/triode/)** ·
 **[Try the FM-1 half in the browser](https://fresh10160-png.github.io/triode/emu/)**
-
-[![Watch TRIODE for 27 seconds: FM-1 + phone = $0 groovebox](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
 
 It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
