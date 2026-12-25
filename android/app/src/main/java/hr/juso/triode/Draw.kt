@@ -16,7 +16,7 @@ val FINISHES = arrayOf(Finish("BLUE", 0xFF34568F.toInt(), 0xFF5479B4.toInt(), 0x
  * Two ways to draw. The face: one sheet of metal with print on it, knobs, rubber keys, lamps, all lit from the upper left.
  * The glass: whatever is on the large display, dark ink on a green-grey LCD. Units are 1/400 of the screen's height.
  */
-class Draw(private val font: Typeface, private val fontB: Typeface) {
+class Draw(private val font: Typeface, private val fontB: Typeface, private val warm: Bitmap, private val hot: Bitmap) {
     val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val tp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG); private val r = RectF(); val path = Path()
     lateinit var c: Canvas; var lcd = false; var fin = FINISHES[0]
     fun mix(a: Int, b: Int, t: Float): Int { fun ch(s: Int): Int { val x = (a ushr s) and 255; val y = (b ushr s) and 255; return (x + (y - x) * t).toInt() shl s }; return ch(24) or ch(16) or ch(8) or ch(0) }
@@ -82,15 +82,10 @@ class Draw(private val font: Typeface, private val fontB: Typeface) {
         if (!down) { rect(xx + round * .7f, yy + .5f, ww - round * 1.4f, .9f, 0xA0FFFFFF.toInt()); rect(xx + round * .6f, yy + hh - 1.6f, ww - round * 1.2f, 1.3f, 0x38000000) } else rect(xx + 1, yy, ww - 2, 1.6f, 0x40000000) }
     /** what is written on a key */
     fun legend(s: String, x: Float, y: Float, size: Float, dark: Boolean = false, max: Float = 0f) = text(s, x, y, size, if (dark) 0xFFECECE8.toInt() else 0xFF1E2023.toInt(), 1, true, max, .03f)
-    /** two tubes standing behind a slot in the metal */
+    /** two tubes standing behind a slot in the metal: one picture of them warm, over it one of them hot (art/tube) */
     fun tubes(x: Float, y: Float, w: Float, h: Float, heat: Float, hit: Float) { well(x, y, w, h, 0xFF070708.toInt(), 7f); c.save(); path.rewind(); r.set(x, y, x + w, y + h); path.addRoundRect(r, 7f, 7f, Path.Direction.CW); c.clipPath(path)
-        p.style = Paint.Style.FILL; p.color = -1; val warm = .20f + .28f * heat + .35f * hit; p.shader = RadialGradient(x + w / 2, y + h * .72f, w * .62f, intArrayOf(alpha(0xFFFF7A2A.toInt(), warm * .55f), alpha(0xFF8A3410.toInt(), warm * .3f), 0), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP); c.drawRect(x, y, x + w, y + h, p); p.shader = null
-        for (i in 0..1) { val tw = w * .33f; val cx = x + w * (.27f + .46f * i); val x0 = cx - tw / 2; val top = y + h * .08f; val bot = y + h * 1.02f
-            val g = tw * .2f; for (s in 0..1) { val px = cx + (if (s == 0) -tw * .36f else tw * .05f); val pw = tw * .31f; p.color = -1; p.shader = LinearGradient(px, 0f, px + pw, 0f, intArrayOf(0xFF3A3C3F.toInt(), 0xFF8E9194.toInt(), 0xFF56595C.toInt(), 0xFF2A2C2E.toInt()), null, Shader.TileMode.CLAMP); c.drawRect(px, y + h * .42f, px + pw, y + h * .86f, p); p.shader = null; for (q in 0..3) rect(px + pw * .28f, y + h * (.47f + .1f * q), pw * .44f, h * .045f, mix(0xFF141414.toInt(), 0xFFFF8A34.toInt(), .35f + .6f * warm)) }
-            rect(cx - tw * .40f, y + h * .37f, tw * .8f, h * .035f, 0xFFB8B2A0.toInt()); rect(cx - tw * .40f, y + h * .87f, tw * .8f, h * .035f, 0xFFB8B2A0.toInt()); rect(cx - tw * .03f, y + h * .40f, tw * .06f, h * .48f, mix(0xFFB23A0C.toInt(), 0xFFFFD79A.toInt(), (.25f + warm).coerceAtMost(1f))); line(cx - tw * .15f, y + h * .37f, cx - tw * .06f, y + h * .24f, 0xFF7C7F82.toInt(), .8f); line(cx + tw * .15f, y + h * .37f, cx + tw * .06f, y + h * .24f, 0xFF7C7F82.toInt(), .8f)
-            path.rewind(); r.set(x0, top + g * .35f, x0 + tw, top + g * .35f + tw * .95f); path.arcTo(r, 180f, 180f, true); path.lineTo(x0 + tw, bot); path.lineTo(x0, bot); path.close(); p.color = -1; p.shader = LinearGradient(x0, 0f, x0 + tw, 0f, intArrayOf(0x70D9E4EE, 0x20D9E4EE, 0x06D9E4EE, 0x14D9E4EE, 0x55D9E4EE), floatArrayOf(0f, .14f, .4f, .82f, 1f), Shader.TileMode.CLAMP); c.drawPath(path, p)
-            p.shader = LinearGradient(0f, top, 0f, y + h * .34f, 0xD8A9B0B8.toInt(), 0x00606468, Shader.TileMode.CLAMP); c.drawPath(path, p); p.shader = null; p.style = Paint.Style.STROKE; p.strokeWidth = .7f; p.color = 0x70E6EEF4; c.drawPath(path, p); p.style = Paint.Style.FILL; rect(x0 + tw * .12f, y + h * .36f, tw * .055f, h * .5f, 0x80FFFFFF.toInt(), .6f) }
-        p.shader = LinearGradient(0f, y, 0f, y + h * .3f, 0xB0000000.toInt(), 0, Shader.TileMode.CLAMP); p.color = -1; c.drawRect(x, y, x + w, y + h * .3f, p); p.shader = null; c.restore() }
+        p.style = Paint.Style.FILL; p.shader = null; p.color = -1; c.drawBitmap(warm, null, r, p); p.alpha = ((.12f + .55f * heat + .33f * hit).coerceIn(0f, 1f) * 255).toInt(); c.drawBitmap(hot, null, r, p); p.color = -1
+        p.shader = LinearGradient(0f, y, 0f, y + h * .16f, 0xC0000000.toInt(), 0, Shader.TileMode.CLAMP); c.drawRect(x, y, x + w, y + h * .16f, p); p.shader = LinearGradient(x, 0f, x + 5f, 0f, 0x90000000.toInt(), 0, Shader.TileMode.CLAMP); c.drawRect(x, y, x + 5f, y + h, p); p.shader = null; c.restore() }
     companion object { const val GLASS = 0xFFC6D1AA.toInt(); const val INK = 0xFF1A2214.toInt()
         /** the letters 32..126 of a character display, five columns each, the low bit on top */
         const val DOTS = "0000000000" + "00005F0000" + "0007000700" + "147F147F14" + "242A7F2A12" + "2313086462" + "3649562050" + "0008070300" + "001C224100" + "0041221C00" + "2A1C7F1C2A" + "08083E0808" + "0080703000" + "0808080808" + "0000606000" + "2010080402" +

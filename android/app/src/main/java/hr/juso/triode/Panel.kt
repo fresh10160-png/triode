@@ -17,7 +17,8 @@ interface Host { fun importFile(); fun exportFile(); fun rename(); fun monitor(o
  */
 class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     enum class Page(val label: String) { PANEL("PANEL"), PATTERNS("PATTERNS"), SETUP("SETTINGS"), NOTES("NOTES"), MOTION("MOTION"), SONG("SONG"), SOUND("SOUND"), INSTALL("INSTALL") }
-    private val d = Draw(resources.getFont(R.font.panel), resources.getFont(R.font.panel_bold)); private var u = 1f; private var W = 880f; private var face: Bitmap? = null
+    private fun photo(id: Int) = BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inScaled = false }).also { it.setHasMipMap(true) }
+    private val d = Draw(resources.getFont(R.font.panel), resources.getFont(R.font.panel_bold), photo(R.drawable.tubes_warm), photo(R.drawable.tubes_hot)); private var u = 1f; private var W = 880f; private var face: Bitmap? = null
     var page = Page.PANEL; set(v) { field = v; popup = null; build() }
     val p get() = link.pat
     var part = 0; private var fxSel = 0; private var keyboard = false; private var patSet = false; private var oct = 3; private var bar = 0; private var follow = true; private var setBank = 0

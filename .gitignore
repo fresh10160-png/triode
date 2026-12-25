@@ -7,3 +7,4 @@ android/local.properties
 __pycache__/
 app/web/words/
 app/tools/samples/raw
+art/tube/out/
