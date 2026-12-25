@@ -268,7 +268,11 @@ static void draw_intro(int32_t ms)
     cv_begin(240, 78, COL_BG);
     metal(78, 100);
     cv_rect(44, 4, 152, 70, COL_BLACK);
-    for (i = 0; i < 16u; i++) pal[i] = between(TUBE_RGB[i][0], TUBE_RGB[i][1], TUBE_RGB[i][2], TUBE_RGB[i][3], TUBE_RGB[i][4], TUBE_RGB[i][5], heat);
+    for (i = 0; i < 16u; i++) {                             /* red comes first, as in what glows */
+        const uint8_t *k = TUBE_RGB[i];
+        uint32_t late = heat * heat >> 8, r = k[0] * (256u - heat) + k[3] * heat, g = k[1] * (256u - late) + k[4] * late, b = k[2] * (256u - late) + k[5] * late;
+        pal[i] = RGB(r >> 8, g >> 8, b >> 8);
+    }
     for (y = 0; y < TUBE_H; y++) for (x = 0; x < TUBE_W; x++) {
         uint32_t q = y * TUBE_W + x, b = TUBE_PX[q >> 1];
         uint16_t c = pal[q & 1u ? b & 15u : b >> 4];

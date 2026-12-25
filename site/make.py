@@ -36,7 +36,7 @@ en = once(en, 'close other apps and browser tabs that use MIDI (another firmware
 script = head + en
 body = fill(read("install.html"))
 for i in set(re.findall(r'\$\("([\w-]+)"\)', script)): assert f'id="{i}"' in body, f"installer: no #{i}"
-p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install TRIODE</title>\n<meta name="theme-color" content="#3f629a">\n<style>\n'
+p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install TRIODE</title>\n<meta name="theme-color" content="#3f629a">\n<link rel="icon" href="../img/icon.png">\n<style>\n'
              + theme("../fonts") + read("install.css") + "</style>\n</head>\n" + body + script + "\n<script>\n" + read("panel.js") + read("install.js") + "</script>\n</body>\n</html>\n", encoding="utf-8")
 # the manual, in the same colours
 p = out / "manual/index.html"; s = p.read_text(encoding="utf-8")

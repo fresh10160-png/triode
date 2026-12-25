@@ -180,13 +180,13 @@ static void scr_key(uint32_t i, uint32_t lit)
     scr_data(scr_strip, n * 2u);
 }
 
-/* both tubes at a heat of 0..16: every colour mixed from its cold and its hot one */
+/* both tubes at a heat of 0..16: every colour mixed from its cold and its hot one, red first */
 static void scr_tubes(uint32_t h)
 {
     uint16_t pal[16];
-    uint32_t i, y, n, t;
+    uint32_t i, y, n, t, l = h * h >> 4;
     for (i = 0; i < 16u; i++) {
-        uint32_t r = TUBE_RGB[i][0] * (16u - h) + TUBE_RGB[i][3] * h, g = TUBE_RGB[i][1] * (16u - h) + TUBE_RGB[i][4] * h, b = TUBE_RGB[i][2] * (16u - h) + TUBE_RGB[i][5] * h;
+        uint32_t r = TUBE_RGB[i][0] * (16u - h) + TUBE_RGB[i][3] * h, g = TUBE_RGB[i][1] * (16u - l) + TUBE_RGB[i][4] * l, b = TUBE_RGB[i][2] * (16u - l) + TUBE_RGB[i][5] * l;
         pal[i] = scr_swap((uint16_t)((r >> 7) << 11 | (g >> 6) << 5 | b >> 7));
     }
     for (y = 0; y < TUBE_H; y += n) {
