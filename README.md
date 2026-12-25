@@ -10,6 +10,8 @@ old grooveboxes rebuilt as two halves.
 **[Listen, watch, read](https://fresh10160-png.github.io/triode/)** ·
 **[Try the FM-1 half in the browser](https://fresh10160-png.github.io/triode/emu/)**
 
+[![Watch TRIODE for 27 seconds: FM-1 + phone = $0 groovebox](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
+
 It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
 - Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds: public-domain recordings and worked-out analog circuits, none of them Korg's
