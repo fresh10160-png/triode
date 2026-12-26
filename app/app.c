@@ -16,8 +16,9 @@
 typedef struct { uint32_t magic; struct { uint8_t pat, tr; } s[NSONG][SONGLEN]; } song_t;       /* pat: 255 the end, 0..127; tr: 64 + semitones */
 #define SONG_MAGIC 0x31475354u
 #define SET_MAGIC 0x31525453u
-static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, voice, room, rsv; } set;
+static struct { uint32_t magic; uint8_t speaker, vel, sync_out, tube, arp_rev, voice, room, nf; } set;      /* nf: how many factory patterns there were when the songs were kept (0: 32) */
 static song_t song;
+static uint8_t moved;                    /* the songs were put right for this version's factory patterns: to be kept (app_frame) */
 static pat_t P_next PLAT_POOL, orig PLAT_POOL, scratch PLAT_POOL;
 static uint8_t told[sizeof(pat_t)] PLAT_POOL;            /* what the app has */
 static int16_t delays[4u * 1024u * 5u + 96000u] PLAT_POOL;
@@ -951,6 +952,7 @@ void app_frame(void)
     static uint32_t last_step, last_scope, tube_t;
     uint32_t now = plat_ms(), k, st, asked = ui.redraw;
     ui.redraw = 0;
+    if (moved) { if (moved == 2u) song_store(); set_store(); moved = 0; }
     input();
     if (intro_on && (ui.redraw || ui.keys || ui.btn || ui.msg_until || eng_playing() || now - intro_t0 >= INTRO_MS)) { intro_on = 0; asked = 1; }
     ui.redraw |= (uint8_t)asked;
@@ -987,6 +989,11 @@ void app_init(void)
     if (plat_store_load(OBJ_SONG, &song, sizeof song) != (int)sizeof song || song.magic != SONG_MAGIC) {
         song.magic = SONG_MAGIC;
         for (i = 0; i < NSONG; i++) for (k = 0; k < SONGLEN; k++) { song.s[i][k].pat = 255; song.s[i][k].tr = 64; }
+    }
+    if (set.nf != NFACT) {               /* another version's factory patterns come before one's own: the songs still mean the same of these */
+        uint32_t nf = set.nf ? set.nf : 32u, v, was = 0;
+        for (i = 0; i < NSONG; i++) for (k = 0; k < SONGLEN; k++) if ((v = song.s[i][k].pat) != 255u) { was = 1; v = v >= nf ? v - nf + NFACT : v < NFACT ? v : 0u; song.s[i][k].pat = (uint8_t)(v < NPAT ? v : 0u); }
+        set.nf = NFACT; moved = was ? 2u : 1u;
     }
     eng_tube = set.tube;
     ui.lastnote = 48;

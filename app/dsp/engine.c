@@ -9,7 +9,7 @@
 #include "drums.h"
 
 pat_t eng_pat;
-#define ROOM 0.56f                        /* 5 dB kept over the mix for the peaks, before the tube: it is there for its colour, not to flatten the drums */
+#define ROOM 0.85f                        /* what the mix has over it for its peaks, before the tube: that one is there for its colour, not to flatten the drums */
 volatile uint8_t eng_tube = 24, eng_rec;
 volatile uint16_t eng_mute, eng_solo;
 int (*eng_next)(pat_t *);
@@ -575,7 +575,7 @@ static void seq_tick(uint32_t c)
 static float work[1024] PLAT_POOL;       /* the effects' */
 #include "room.h"
 #include "warm.h"
-#define WARM 5.5f
+#define WARM 3.65f
 uint8_t eng_dry;
 static uint32_t cur; static uint8_t shared;
 void eng_share(void)                     /* after a render, when the app has done its own: this core takes what parts are left, and waits for the other */

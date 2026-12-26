@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """app/patterns.h: the factory patterns, written here, mixed by ear's arithmetic (each part heard alone, set to its place under the
 kick) and packed by the firmware's own dsp/pat.c."""
-import math, sys
+import json, math, sys
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from eng import *; from eng import _mom; from sounds import S; from make_sounds import sound
 DN = [l.split('\t')[0].strip() for l in open(os.path.join(here, 'drums.txt')) if l.strip()]
@@ -69,14 +69,16 @@ class P_:
                 if l < -70: continue
                 q = s.p.q[i]; g = s.want + 3 + w - l; v = q[Q['level']] * 10 ** (g / 40); worst = max(worst, abs(g) if v <= 127 else 0); q[Q['level']] = int(np.clip(round(v), 12, 127))
             if worst < .4: break
-        MUTE.value = 0; TUBE.value = 24                             # and the whole: every pattern as loud as the next one
+        return s.even()
+    def even(s):                                                    # and the whole: every pattern as loud as the next one
+        MUTE.value = 0; TUBE.value = 24; T = min(s.secs(), 9.)
         for turn in range(3):
             load(s.p); L.eng_play(1); a = run(T); L.eng_play(0); run(.05); g = WHOLE + (s.want + 24.) - lufs(a)
             if abs(g) < .3: break
             k = min([g] + [40 * math.log10(127 / s.p.q[i][Q['level']]) for i in s.at])
             for i in s.at: q = s.p.q[i]; q[Q['level']] = int(np.clip(round(q[Q['level']] * 10 ** (k / 40)), 8, 127))
         return a
-WHOLE = -15.
+WHOLE = -17.5
 def lufs(a): m = sum(_mom(kw(x), 17640)[::4410] for x in a); m = m[m > 1e-7]; m = m[m > m.mean() * .1]; return -.7 + 10 * math.log10(m.mean()) if len(m) else -70.
 up = lambda a, b: (lambda x: a + (b - a) * x)
 arch = lambda a, b: (lambda x: a + (b - a) * math.sin(math.pi * x))
@@ -156,33 +158,12 @@ p.y('S3', 'Glass', 'A4 . . D5 . . E5 . . . A5 . . . . . | . . C5 . . E5 . . G4 .
 p.y('S4', 'NoiseAir', H('C3', 64), -5, fx=1); p.y('S5', 'DeepSine', ' '.join(H(a, 15) + ' .' for a in ('D2', 'A1', 'Bb1', 'F1')), -1)
 p.e(1, 'rev', 112, 76).e(2, 'bpmd', 95, 70).e(3, 'cho', 16, 40)
 
-p = P_('TranceUp', 138, 4)
-p.d('D1', 'BD-99 1', 'X...x...x...x...').d('D2', 'Clp-99 2', '....x.......x...', fx=1).d('D6B', 'HH-99 1O', '..x...x...x...x.', 1).d('D6A', 'HH-99 2C', 'xx.xxx.xxx.xxx.x').d('D7A', 'Crs-99 1', 'x' + '.' * 63).d('D3', 'SD-99 3', '.' * 56 + '..x.xxxx', -5)
-p.y('S1', 'FatOct', '. . F1 F1 . . F1 F1 . . F1 F1 . . F1 F1 | . . Db1 Db1 . . Db1 Db1 . . Eb1 Eb1 . . Eb1 Eb1 | . . Ab1 Ab1 . . Ab1 Ab1 . . Ab1 Ab1 . . Ab1 Ab1 | . . Db1 Db1 . . Db1 Db1 . . Eb1 Eb1 . . C2 C2')
-p.y('S2', 'TrancePl', 'F4 . F4 C4 . F4 Ab4 . F4 . C5 . Ab4 . F4 . | F4 . F4 Db4 . F4 Ab4 . G4 . Bb4 . G4 . Eb4 . | Eb4 . Eb4 C4 . Eb4 Ab4 . Eb4 . C5 . Ab4 . Eb4 . | F4 . F4 Db4 . F4 Ab4 . G4 . Bb4 . Eb5 . Bb4 .', 1, fx=2).m('S2', 'cut', up(52, 84))
-p.y('S3', 'SuperSaw', H('Ab4', 16) + ' ' + H('F4', 8) + ' ' + H('G4', 8) + ' ' + H('C5', 16) + ' ' + H('Db5', 8) + ' ' + H('Bb4', 8), -2, fx=3); p.y('S4', 'JunoPad', H('C4', 16) + ' ' + H('Db4', 8) + ' ' + H('Bb3', 8) + ' ' + H('Eb4', 16) + ' ' + H('F4', 8) + ' ' + H('Eb4', 8), 1, fx=1)
-p.e(1, 'rev', 70, 48).e(2, 'bpmd', 88, 56).e(3, 'cho', 30, 50)
-
 p = P_('LoFi Tea', 78, 4, 60, loud=-25.5)
 p.d('D1', 'BD-Jazz', 'X.....xx..x.....X......x..x.....').d('D2', 'SD-Bras1', '....x.......x...', -1).d('D3', 'SD-Crckl', '....x.......x..x', -7).d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D7B', 'Rid-Jazz', 'x.....x.x.....x.')
 p.y('S1', 'Upright', 'Eb2 . . . . . Eb2 . . . Bb1 . . . . . | Ab1 . . . . . Ab1 . . . Db2 . . . D2 . | Eb2 . . . . . G2 . . . Bb2 . . . . . | Ab1 . . . . . C2 . . . Bb1 . . . D2 .', 1)
 p.y('S2', 'PianoChd', H('Eb4', 5) + ' . . . . . ' + H('Eb4', 3) + ' . . . | ' + H('Ab3', 5) + ' . . . . . ' + H('Bb3', 3) + ' . . .', 1, fx=3, mod=('tri', 'pitch', 44, 9))
 p.y('S3', 'Flute', '. . . . . . . . G4 - Bb4 - - - . . | . . . . . . . . F4 - Eb4 - - - . . | . . . . . . . . Bb4 - D5~ C5 - - . . | G4 - - - F4 - Eb4 - - - . . . . . .', -1, fx=2); p.y('S4', 'A Guitar', '. . Eb4 . G4 . . . Bb4 . . . . . . . | . . C4 . Eb4 . . . Ab4 . . . . . . .', fx=1, pan=-22)
 p.e(1, 'rev', 44, 42).e(2, 'bpmd', 95, 46).e(3, 'deci', 34, 40).acc(40)
-
-p = P_('Hoover92', 142, 4)
-p.d('D1', 'BD-99 2', 'X...x...x...x..xX...x...x...x.x.').d('D2', 'SD-Brk3', '....X.......X...').d('D3', 'Clp-99 1', '....x.......x...', -2, fx=1).d('D6B', 'HH-99 1O', '..x...x...x...x.', 1).d('D5', 'BigBreak', '..x....x.x....x.', -8).d('D6A', 'HH-99 1C', 'xx.xxx.xxx.xxx.x')
-p.y('S1', 'Hoover', 'A2 - - - . . C3~ - B2 - - - . . G2 . | A2 - - - . . E3~ - D3 - - - C3 - B2 .', 2, fx=3)
-p.y('S2', 'RaveMin', R(32) + ' | A4 . . A4 . . A4 . . . . . . . . . | G4 . . G4 . . F4 . . . F4 . . . . .', fx=2); p.y('S3', 'Piano', R(32) + ' | . . . . . . . . . . E5 . . D5 . . | . . . . . . . . . . C5 . . B4 . .', fx=2)
-p.y('S4', 'PulseBs', 'A1 A1 . A1 A1 . A1 . A1 A1 . A1 . G1 . G1')
-p.e(1, 'rev', 56, 48).e(2, 'bpmd', 74, 42).e(3, 'cho', 50, 70)
-
-p = P_('DiscoVlv', 118, 4, 53)
-p.d('D1', 'BD-Dry1', 'X...x...x...x...').d('D2', 'SD-Disco', '....X.......X...').d('D6A', 'HH-Nrm1C', 'xx..xx..xx..xx..').d('D6B', 'HH-Nrm1O', '..x...x...x...x.').d('D5', 'Tambouri', '....x..x....x..x', pan=26).d('D3', 'Cng-Hi1', '..x....x..x..x..', pan=-24).d('D4', 'Clp-R&B1', '....x.......x...', -4, fx=1)
-p.y('S1', 'E Bass', 'E2 . E3 . E2 . E3 . E2 . E3 . D2 . D3 . | C2 . C3 . C2 . C3 . D2 . D3 . D#2 . D#3 .', 1)
-p.y('S2', 'Strings', 'B4 - - - - - - - E5 - - - D5~ - B4 - | C5 - - - - - - - D5 - - - F#5~ - - - | G5 - - - - - - - E5 - - - F#5~ - G5 - | E5 - - - - - - - D5 - - - B4 - - -', 2, fx=1)
-p.y('S3', 'FunkGtr', '. . E4 E4 . . E4 . . E4 . E4 . . D4 . | . . C4 C4 . . C4 . . D4 . D4 . . D4 .', fx=3, pan=-20); p.y('S4', 'RhodesCh', 'E4 - - . . . E4 . . . . . D4 . . . | C4 - - . . . C4 . . . D4 - - . . .', fx=3)
-p.e(1, 'rev', 50, 44).e(2, 'bpmd', 88, 40).e(3, 'pha', 36, 60)
 
 p = P_('MetalWrk', 125, 4)
 p.d('D1', 'BD-Dist6', 'X.....x.x..x....X.....x.x.x.....').d('D2', 'SD-Ambi2', '....X.......X...').d('D3', 'Junk1', '..x..x....x..x..', pan=-34, fx=2).d('D4', 'Junk2', '.......x.......x', pan=34, fx=2).d('D6A', 'HH-Syn2C', 'x.xxx.xxx.xxx.xx').d('D7A', 'Rev-SD1', '..........................x.....')
@@ -209,12 +190,6 @@ p.y('S2', 'SineLead', 'C6 - - - Bb5~ - Ab5 - - - - . F5 - Ab5~ - | Bb5 - - - Ab5
 p.y('S3', 'PianoChd', 'F4 . . . F4 . . . F4 . . . F4 . . . | F4 . . . F4 . . . Bb3 . . . Bb3 . . .', 1); p.y('S4', 'Strings', H('C5', 16) + ' ' + H('Ab4', 8) + ' ' + H('Bb4', 8), 0, fx=1)
 p.e(1, 'rev', 44, 42).e(2, 'bpmd', 95, 40).e(3, 'cho', 30, 40)
 
-p = P_('VoxBox', 126, 4)
-p.d('D1', 'BD-99 1', 'X...x...x...x...').d('D2', 'Clp-99 1', '....x.......x...', fx=1).d('D6B', 'HH-Syn1O', '..x...x...x...x.', 1).d('D6A', 'HH-Syn1C', 'x.xxx.xxx.xxx.xx').d('D3', 'SynPerc5', '.....x....x.....', pan=-26, fx=2)
-p.y('S1', 'HooverBs', 'G1 . G1 G2 . G1 . G1 Bb1 . Bb2 . C2 . C3 .'); p.y('S2', 'MinStab', 'G3 - - - . . G3 - . . F3 - - - . . | Eb3 - - - . . F3 - . . G3 - - - . .', 1, fx=3, env=90)
-p.y('S3', 'TalkLead', R(32) + ' | . . . . D4 - . . . . D4 - F4~ - . . | . . . . C4 - . . . . D4 - G4~ - F4 -', fx=2); p.y('S4', 'SawPluck', 'G4 . D4 . Bb4 . D4 . G4 . D4 . C5 . D4 .', -1, fx=2, pan=16)
-p.e(1, 'rev', 50, 44).e(2, 'bpmd', 88, 50).e(3, 'talk', 20, 60).m(3, 0, lambda x: [0, 30, 64, 96, 127, 64, 30, 96][int(x * 8)])
-
 p = P_('Twelve8', 108, 4, 50, beat=2, last=12)
 p.d('D1', 'BD-Dry4', 'X.....x.....X..x..x.....').d('D2', 'SD-Dry2', '...X.....X..').d('D6A', 'HH-Nrm2C', 'xxxxxxxxxxxx').d('D3', 'Cng-Hi2', '..x..x..x..x', pan=-26).d('D4', 'Cng-Lo2', 'x...x...x...', pan=26).d('D7B', 'Rid-99 2', 'x..x..x..x..')
 p.y('S1', 'E Bass', 'A1 . . . . A1 C2 . . . . D2 | E2 . . . . D2 C2 . . . B1 .', 1); p.y('S2', 'HouseOrg', 'A3 - . . . . A3 . . . . . | D4 - . . . . E4 . . . . .', fx=1, env=110)
@@ -226,12 +201,6 @@ p.d('D1', 'BD-Def', 'X.....x.............x...x.......').d('D2', 'SD-Ambi1', '...
 p.y('S1', 'WobbleBs', 'E1 - - - - - - - . . . . E1 - G1 - | F1 - - - - - - - . . . . F1 - E1 -', 2).m('S1', 'mspd', lambda x: [92, 92, 104, 92, 98, 92, 110, 104][int(x * 8)], True)
 p.y('S2', 'SquPad', H('B3', 16) + ' ' + H('C4', 16) + ' ' + H('E4', 16) + ' ' + H('D4', 16), 1, fx=2); p.y('S3', 'FM Bell', '. . . . . . B5 . . . G5 . . . . . | . . . . . . C6 . . . A5 . . F5 . .', fx=2)
 p.e(1, 'rev', 70, 50).e(2, 'mdly', 88, 54).e(3, 'dist', 50, 80)
-
-p = P_('PixelRun', 150, 4)
-p.d('D1', 'BD-Syn8', 'X...x...X...x.x.').d('D2', 'SD-Syn2', '....x.......x...').d('D6A', 'HH-Syn3C', 'x.x.x.x.x.x.x.xx')
-p.y('S1', 'ChipLead', 'C5 E5 G5 C6 G5 E5 C5 E5 A4 C5 E5 A5 E5 C5 A4 C5 | F4 A4 C5 F5 C5 A4 F4 A4 G4 B4 D5 G5 D5 B4 G4 B4', -3, env=66, fx=2); p.y('S2', 'Rubber', 'C2 . C3 . C2 . C3 . A1 . A2 . A1 . A2 . | F1 . F2 . F1 . F2 . G1 . G2 . G1 . G2 .')
-p.y('S3', 'ChipLead', 'G5 - - - E5 - C5 - E5 - - - - - . . | A5 - - - F5 - C5 - D5 - - - B4 - . . | C6 - - - G5 - E5 - A5 - - - - - . . | F5 - - - A5 - C6 - B5 - - - G5 - . .', 1, ed1=20)
-p.e(1, 'deci', 30, 50).e(2, 'bpmd', 74, 36).e(3, 'rev', 30, 30)
 
 p = P_('Downtown', 88, 4, 57)
 p.d('D1', 'BD-Ambi', 'X.........x.....X......x..x.....').d('D2', 'SD-Brk4', '....X.......X...').d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D3', 'RM-DDD', '.......x..............x..x......', pan=20, fx=2)
@@ -315,7 +284,7 @@ for a, w in zip('D1 D2 D3 D4 D5 D6A D6B D7A D7B'.split(), ('BD-99 1', 'SD-99 1',
 for a, w in zip('S1 S2 S3 S4 S5'.split(), ('MoogBass', 'Min7Stab', 'SawLead', 'WarmPad', 'FM Bell')): p.y(a, w, '.')
 p.set('S2', fx=2).set('S3', fx=2).set('S4', fx=1).set('S5', fx=2).set('D4', fx=1).e(1, 'rev', 56, 48).e(2, 'bpmd', 88, 50).e(3, 'cho', 30, 50); p.init = 1
 
-ORDER = 'Undertow|Undertw2|Concrete|Breaker|Chamber|Basement|Voltage|Trap 808|WestSide|BoomBap1|BigBeats|Jungle 1|HalfTime|Downtown|LoFi Tea|SoulChop|TubeHous|DiscoVlv|DeepDub|Elektro|TranceUp|Warehous|Hoover92|MetalWrk|Dembow|AfroPerc|VoxBox|Twelve8|PixelRun|PWM Pads|Ambient1|DroneLab|Init'.split('|')
+ORDER = 'Undertow|Undertw2|Chamber|Breaker|Downtown|DeepDub|Basement|Warehous|Trap 808|WestSide|Concrete|Elektro|MetalWrk|TubeHous|PWM Pads|Ambient1|LoFi Tea|Jungle 1|BigBeats|Twelve8|Voltage|HalfTime|Dembow|BoomBap1|SoulChop|AfroPerc|DroneLab|Init'.split('|')
 OUT.sort(key=lambda x: ORDER.index(bytes(x.p.name).decode().strip())); assert len(OUT) == len(ORDER)
 
 if __name__ == '__main__':
@@ -330,6 +299,13 @@ if __name__ == '__main__':
             m = a.mean(0); F = np.abs(np.fft.rfft(m)) ** 2; f = np.fft.rfftfreq(len(m), 1 / 44100); g = [i for i in range(14) if i in x.at and x.p.q[i][Q['level']] >= 127]
             print('%-8s int %.1f peak %.2f ' % (bytes(x.p.name).decode(), loud(a, .4, 'mean'), abs(a).max()) + ' '.join('%4.0f' % (10 * np.log10(F[(f >= u) & (f < v)].sum() / F.sum())) for u, v in ((20, 100), (100, 250), (250, 800), (800, 2500), (2500, 7000), (7000, 18000))), 'levels', [x.p.q[i][Q['level']] for i in sorted(x.at)], 'at the top' if g else '', g or '', flush=True)
     if '--wav' in sys.argv: import pickle; pickle.dump(songs, open('/tmp/t/songs.pkl', 'wb'))
+    TF = os.path.join(here, 'tuned.json'); TUNED = json.load(open(TF)) if os.path.exists(TF) else {}      # what was turned after all that, knob by knob, while a measuring ear listened
+    for x in OUT:
+        for k, v in TUNED.get(bytes(x.p.name).decode().strip(), {}).items():
+            a, b = k.split('.')
+            if a == 'fx': setattr(x.p.fx[int(b[0])], b[1:], max(0, min(127, v)))
+            else: x.p.q[PART[a]][Q[b]] = max(0, min(127, v))
+        if bytes(x.p.name).decode().strip() in TUNED: x.even()
     L.pat_pack.restype = C.c_uint32
     data = bytearray(); at = [0]
     for s in OUT:
