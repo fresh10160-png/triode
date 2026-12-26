@@ -5,31 +5,29 @@
 static const float SPK_C[5][5] = {{0.96975076f, -1.93950153f, 0.96975076f, -1.95694826f, 0.95748914f}, {1.00000000f, -2.00000000f, 1.00000000f, -1.98162171f, 0.98216941f},       /* high-pass, 24 dB at 165 Hz */
     {0.00014419f, 0.00028837f, 0.00014419f, -1.96574975f, 0.96632649f}, {0.98104035f, -1.96208070f, 0.98104035f, -1.96172120f, 0.96244020f}, {0.00551890f, 0.01103779f, 0.00551890f, -1.77913052f, 0.80120610f}};                      /* the bass itself; its overtones, 190 .. 1100 Hz */
 #define SPK_D 32u
-static struct { float z[7][2], dl[2][SPK_D], pk[2], g, mix; uint32_t at; } spk;      /* the limiter looks 32 samples ahead: it is down before a peak comes, nothing is cut off */
+static struct { float z[5][2], dl[SPK_D], pk[2], g, mix; uint32_t at; } spk;      /* the limiter looks 32 samples ahead: it is down before a peak comes, nothing is cut off */
 static inline float spk_bq(float x, const float *c, float *z) { float y = c[0] * x + z[0]; z[0] = c[1] * x - c[3] * y + z[1]; z[1] = c[2] * x - c[4] * y; return y; }
-static void spk_run(float *l, float *r, uint32_t n, int on)
+static void spk_run(float *l, float *r, uint32_t n, int on)      /* one loudspeaker: both sides get the same */
 {
     uint32_t i;
     float m = spk.mix, to = on ? 1.0f : 0.0f;
     if (m == 0.0f) { spk.g = 1.0f; if (!on) return; }
     for (i = 0; i < n; i++) {
-        float b = spk_bq(0.5f * (l[i] + r[i]), SPK_C[2], spk.z[0]), h = b * 2.2f, a, L, R, g;
+        float x = 0.5f * (l[i] + r[i]), h = spk_bq(x, SPK_C[2], spk.z[0]) * 2.2f, a, g;
         h = h > 1.0f ? 1.0f : h < -1.0f ? -1.0f : h;
         h = 1.5f * h - 0.5f * h * h * h + 1.1f * (h < 0.0f ? -h : h);
         h = spk_bq(spk_bq(h, SPK_C[3], spk.z[1]), SPK_C[4], spk.z[2]) * 0.34f;
-        L = (spk_bq(spk_bq(l[i], SPK_C[0], spk.z[3]), SPK_C[1], spk.z[4]) + h) * 1.5f;
-        R = (spk_bq(spk_bq(r[i], SPK_C[0], spk.z[5]), SPK_C[1], spk.z[6]) + h) * 1.5f;
-        a = L < 0.0f ? -L : L; g = R < 0.0f ? -R : R; if (g > a) a = g;
+        x = (spk_bq(spk_bq(x, SPK_C[0], spk.z[3]), SPK_C[1], spk.z[4]) + h) * 1.25f;
+        a = x < 0.0f ? -x : x;
         if (a > spk.pk[0]) spk.pk[0] = a;
         g = spk.pk[0] > spk.pk[1] ? spk.pk[0] : spk.pk[1];                /* the highest of the last 32 .. 64 */
         g = g > 0.80f ? 0.80f / g : 1.0f;
         spk.g += (g - spk.g) * (g < spk.g ? 0.12f : 0.00018f);
-        a = spk.dl[0][spk.at]; g = spk.dl[1][spk.at]; spk.dl[0][spk.at] = L; spk.dl[1][spk.at] = R;
+        a = spk.dl[spk.at] * spk.g; spk.dl[spk.at] = x;
         if (++spk.at == SPK_D) { spk.at = 0; spk.pk[1] = spk.pk[0]; spk.pk[0] = 0.0f; }
-        L = a * spk.g; R = g * spk.g;
-        L = L > 0.86f ? 0.86f : L < -0.86f ? -0.86f : L; R = R > 0.86f ? 0.86f : R < -0.86f ? -0.86f : R;
+        a = a > 0.86f ? 0.86f : a < -0.86f ? -0.86f : a;
         m += (to - m) * 0.002f;
-        l[i] += (L - l[i]) * m; r[i] += (R - r[i]) * m;
+        l[i] += (a - l[i]) * m; r[i] += (a - r[i]) * m;
     }
     spk.mix = !on && m < 0.001f ? 0.0f : m;
 }
