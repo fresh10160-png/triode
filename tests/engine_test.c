@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* What the engine promises, measured: pitch, the filter, the sequencer's time, swing, rolls, motion, chokes, the packing. */
+/* What the engine promises, measured without the room and the curve over the mix (FINISH OFF): pitch, the filter, the sequencer's time, swing, rolls, motion, chokes, the packing. */
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -11,7 +11,7 @@ static float L[44100 * 14], R[44100 * 14];
 static int fails;
 #define CHECK(c, ...) do { int ok_ = (c); printf("%s ", ok_ ? "  ok  " : "  FAIL"); printf(__VA_ARGS__); puts(""); if (!ok_) fails++; } while (0)
 static uint32_t run(double s) { uint32_t n = (uint32_t)(s * SR / BLK) * BLK, i; for (i = 0; i < n; i += BLK) eng_render(L + i, R + i, BLK); return n; }
-static void fresh(void) { eng_defaults(&eng_pat); eng_reset(); eng_tube = 0; eng_mute = eng_solo = 0; eng_rec = 0; run(.02); }
+static void fresh(void) { eng_defaults(&eng_pat); eng_reset(); eng_tube = 0; eng_dry = 1; eng_mute = eng_solo = 0; eng_rec = 0; run(.02); }
 static double pitch(const float *x, int n) { int i, c = 0; double a = 0, b = 0; for (i = 1; i < n; i++) if (x[i - 1] <= 0 && x[i] > 0) { double t = i - x[i] / (x[i] - x[i - 1]); if (!c) a = t; b = t; c++; } return c > 1 ? (c - 1) * 44100. / (b - a) : 0; }
 static double rms(const float *x, int n) { double s = 0; int i; for (i = 0; i < n; i++) s += x[i] * (double)x[i]; return sqrt(s / n); }
 static int onsets(const float *x, uint32_t n, uint32_t *at, int max) { uint32_t i; int c = 0; uint32_t last = 0; for (i = 1; i < n && c < max; i++) if (fabsf(x[i]) > .01f && (c == 0 || i - last > 900)) { uint32_t k, q = 1; for (k = i < 40 ? 500 : 30; k < 500 && k <= i; k++) if (fabsf(x[i - k]) > .004f) q = 0; if (q) { at[c++] = i; last = i; } } return c; }
