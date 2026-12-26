@@ -31,7 +31,7 @@ class UiTest {
     private fun knob(at: Int): Pair<Float, Float> { for (w in wd()) { val k = w as? Panel.Pot ?: continue; if (k.q()?.at == at) return (w.x + w.w / 2) * U to (w.y + w.h * .4f) * U }; error("no knob") }
     private fun good() = assertTrue(s.bad.toString(), s.bad.isEmpty())
 
-    @Test fun panel() { open(2400, 1080); assertTrue(s.link.live); assertEquals("TubeHous", Pattern.name(s.link.pat)); shot("0drum")
+    @Test fun panel() { open(2400, 1080); assertTrue(s.link.live); s.run(900); assertEquals(s.link.names[0], Pattern.name(s.link.pat)); assertTrue(s.link.names[0]!!.isNotEmpty()); shot("0drum")
         tap(v.partKey(9)); s.expect("part", 9); shot("1synth")
         val a = q(9, Q.CUT); knob(Pattern.q(9, Q.CUT)).let { drag(it.first, it.second, it.first, it.second + 80 * U) }; assertTrue(q(9, Q.CUT) < a - 20); s.expect("q${Q.CUT}", q(9, Q.CUT))
         v.partKey(3).let { tap(it) }; s.expect("part", 3); val on = Pattern.on(s.link.pat, 3, 2); tap(v.stepAt(2)); assertEquals(!on, Pattern.on(s.link.pat, 3, 2)); s.expect("step2", if (on) 0 else 1)
@@ -39,19 +39,21 @@ class UiTest {
         tap(btn("MUTE")); tap(v.partKey(0)); s.expect("mute", 1); shot("3mute"); tap(v.partKey(0)); s.expect("mute", 0); tap(btn("MUTE"))
         // the dial: a quarter turn on TEMPO; the menu; WRITE and what STOP lets go
         val t0 = Params.bpm.get(s.link.pat); tapMenu("TEMPO"); shot("3tempo"); turn(1.6f); assertTrue(Params.bpm.get(s.link.pat) > t0 + 30); s.run(100); s.expect("bpm", Params.bpm.get(s.link.pat)); shot("3tempo2")
-        s.link.select(1); s.run(9000); assertEquals("AcidTube", Pattern.name(s.link.pat)); tap(v.partKey(9)); shot("4acid"); s.expect("pat", 1); good()
+        s.link.select(1); s.run(9000); assertEquals(s.link.names[1], Pattern.name(s.link.pat)); tap(v.partKey(9)); shot("4acid"); s.expect("pat", 1); good()
         s.cmd("shot a_fm1.png"); s.run(20); s.close() }
     @Test fun pages() { open(2400, 1080); tap(v.partKey(9)); v.page = Panel.Page.PATTERNS; s.run(800); shot("5patterns"); tap(btn("PHONE")); shot("5phone"); host.shelf = listOf("Dubby", "House 2") + (0 until 256).map { "EMX " + "ABCD"[it / 64] + "%02d Pattern".format(it % 64 + 1) }; v.shelf(); tap(btn(">")); shot("5emx"); host.shelf = emptyList(); v.build(); shot("5none"); v.page = Panel.Page.SETUP; shot("6setup"); v.page = Panel.Page.NOTES; shot("7notes")
         s.link.select(13); s.run(400); v.page = Panel.Page.NOTES; val n0 = (0 until 32).count { Pattern.note(s.link.pat, 9, it) != 0 }; drag(700 * 1f, 40 * U + 100 * U, 900f, 140 * U); assertEquals(n0 + 1, (0 until 32).count { Pattern.note(s.link.pat, 9, it) != 0 }); shot("7lofi"); tap(v.partKey(0)); v.page = Panel.Page.NOTES; shot("7drums")
         tap(v.partKey(9)); v.page = Panel.Page.MOTION; val m0 = Pattern.motions(s.link.pat); drag(1250f, 205 * U, 2300f, 60 * U); assertEquals(m0 + 1, Pattern.motions(s.link.pat)); shot("8motion"); val i = Pattern.motion(s.link.pat, 9, Q.CUT); assertTrue(i >= 0); assertTrue(Pattern.u(s.link.pat, O.MOT + i * 128 + 56) > Pattern.u(s.link.pat, O.MOT + i * 128 + 36) + 40)
-        v.page = Panel.Page.SONG; s.run(100); v.build(); tap(btn("ADD A14")); s.link.select(2); s.run(300); tap(btn("ADD A03")); s.run(200); assertEquals(4, s.link.songs[0]!!.size); tap(btn("PLAY AS A SONG")); s.run(500); s.expect("song", 1); assertTrue(s.link.status!!.playing); shot("9song"); s.link.askSong(0); s.run(100); assertEquals(4, s.link.songs[0]!!.size); s.link.song(0); s.link.play(0); s.run(100)
+        v.page = Panel.Page.SONG; s.run(300); assertTrue("song 1 is there from the start", (s.link.songs[0]?.size ?: 0) > 8); shot("9first"); s.link.putSong(0, IntArray(0)); s.run(100); v.build(); tap(btn("ADD A14")); s.link.select(2); s.run(300); tap(btn("ADD A03")); s.run(200); assertEquals(4, s.link.songs[0]!!.size); tap(btn("PLAY AS A SONG")); s.run(500); s.expect("song", 1); assertTrue(s.link.status!!.playing); shot("9song"); s.link.askSong(0); s.run(100); assertEquals(4, s.link.songs[0]!!.size); s.link.song(0); s.link.play(0); s.run(100)
         v.page = Panel.Page.SOUND; v.usbIn = true; v.monitoring = true; for (k in v.scope.indices) v.scope[k] = (Math.sin(k * .11) * .5 + Math.sin(k * .31) * .2).toFloat(); shot("10sound"); good()
-        s.link.save(5); s.run(1500); s.expect("pat", 32 + 5); assertEquals("BoomBap1", s.link.names[37]); v.page = Panel.Page.PATTERNS; tap(btn("B 1-32")); shot("5user"); s.close() }
+        s.link.save(5); s.run(1500); val fa = s.link.status!!.fact; s.expect("pat", fa + 5); assertEquals(s.link.names[2], s.link.names[fa + 5]); v.page = Panel.Page.PATTERNS; tap(btn("B 1-32")); shot("5user"); s.close() }
     @Test fun play() { open(2400, 1080); tap(v.partKey(9)); tap(btn("KEYBOARD")); val (x, y) = v.stepAt(3); ev(0, x, y); s.run(60); shot("11keys"); assertTrue(s.link.status!!.sounding shr 9 and 1 == 1); ev(1, x, y); s.run(60)
         ev(0, 35 * U, 330 * U); s.run(300); shot("12ribbon"); assertTrue(s.link.status!!.sounding shr 9 and 1 == 1); ev(1, 35 * U, 330 * U); s.run(2500); assertEquals(0, s.link.status!!.sounding shr 9 and 1); good(); s.close() }
+    /** every sound of the list, chosen here, is that sound on the FM-1 too */
+    @Test fun everySound() { open(2400, 1080); val m = Names.SOUNDQ.size; for (n in 1..Names.SOUND.size) { val t = 9 + n % 5; synchronized(s.link) { Pattern.sound(s.link.pat, t, n) }; s.run(260); assertNotNull("the same on both sides", s.link.holds(s.link.status!!.pat)); for (k in 0 until m - 1) assertEquals(Names.SOUND[n - 1] + " " + k, Names.SOUNDV[(n - 1) * m + k], q(t, Names.SOUNDQ[k])) }; s.run(1500); for (n in Names.SOUND.size - 4..Names.SOUND.size) assertEquals(Names.SOUNDV[(n - 1) * m + 1], q(9 + n % 5, Q.WAVE)); good() }
     @Test fun hands() { open(2400, 1080); tap(v.partKey(0)); tap(btn("PART EDIT")); val w0 = q(0, Q.WAVE); turn(.9f); assertTrue(q(0, Q.WAVE) > w0); shot("13wave")
         tap(btn("SHIFT")); shot("13shift"); tap(v.stepAt(6)); assertTrue(Pattern.on(s.link.pat, 0, 0)); shot("13ask"); tap(btn("WRITE")); assertFalse(Pattern.on(s.link.pat, 0, 0)); s.run(200); s.expect("step0", 0)
-        tap(btn("WRITE")); turn(.5f); shot("13write"); tap(btn("WRITE")); s.run(1500); s.expect("pat", 32 + 2); assertEquals("TubeHous", s.link.names[34])
+        tap(btn("WRITE")); turn(.5f); shot("13write"); tap(btn("WRITE")); s.run(1500); val fa = s.link.status!!.fact; s.expect("pat", fa + 2); assertEquals(s.link.names[0], s.link.names[fa + 2])
         tap(btn("PATTERN SET")); tap(v.stepAt(4)); s.run(300); shot("13set"); tap(btn("STEP EDIT")); tap(btn("PATTERN SET")); tap(v.partKey(9)); tap(v.stepAt(3)); tapMenu("NOTE NO."); turn(.5f); shot("13step"); good()
         tapMenu("BODY"); for (k in 0..3) { turn(.22f); shot("body$k") }; s.close() }
     /** the FM-1's own hands: what is turned there shows here, and both agree to the byte */

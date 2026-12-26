@@ -227,23 +227,6 @@ p.y('S1', 'E Bass', 'F1 . . F1 . . Ab1 . . . C2 . . Bb1 . . | Db2 . . Db2 . . C2
 p.y('S3', 'Brass', R(16) + ' | . . . . . . . . Db4 . . C4 - - . . | ' + R(16) + ' | . . . . . . . . F4 . . Eb4~ - C4 - .', 0, fx=1); p.y('S4', 'Sax', 'C5 - Ab4~ - F4 - - . . . . . . . . . | ' + R(16) + ' | C5 - Eb5~ - F5 - - - Eb5~ - C5 - . . . . | ' + R(16), -1, fx=2, pan=14)
 p.e(1, 'rev', 44, 42).e(2, 'bpmd', 95, 44).e(3, 'pha', 24, 40).acc(50)
 
-# ---- slow, heavy, warm: what two triodes are for
-UB = 'G1 - - - - - - - G1 - - - F1~ - G1 - | G1 - - - - - - - Bb1 - - - A1~ - F1 - | Eb1 - - - - - - - Eb1 - - - D1~ - Eb1 - | F1 - - - - - - - D1 - - - F#1 - - -'
-p = P_('Undertow', 76, 4)
-p.d('D1', 'BD-Ambi', 'X.....x...X.....X.....x...X..x..', 1).d('D2', 'SD-Ambi1', '....X.......X...', 1, fx=1).d('D3', 'SD-Brk1', '....x.......x..........x.x......', -5, pan=-10).d('D6A', 'HH-OldC', 'x.x.x.x.x.x.x.x.').d('D6B', 'HH-OldO', '..............x.' + '.' * 16)
-p.d('D4', 'RM-Ambi2', '..........x............x......x.', -3, fx=2, pan=24).d('D5', 'Tambouri', '....x.......x...', 1, pan=-26).d('D7B', 'Rid-Edg1', 'x...x...x...x...', -2)
-p.y('S1', 'Reese', UB, 1.5).y('S5', 'DeepSine', UB, -1).y('S2', 'DarkPad', ' '.join(H(a, 16) for a in ('G3', 'Bb3', 'Eb3', 'D3')), 2, fx=3)
-p.y('S3', 'Strings', H('D5', 16) + ' ' + H('D5', 8) + ' ' + H('C5', 8) + ' ' + H('Bb4', 16) + ' ' + H('A4', 16), 1, fx=1)
-p.y('S4', 'E Piano', '. . . . D4 . . G4 . . Bb4 . A4 . . . | F4 - - - . . . . . . . . . . . . | . . . . G4 . . Bb4 . . D5 . C5 . . . | A4 - - - . . F#4 . D4 . . . . . . .', 1, fx=2)
-p.e(1, 'rev', 88, 60).e(2, 'bpmd', 95, 54).e(3, 'cho', 22, 50).acc(44)
-p = P_('Undertw2', 76, 4)
-p.d('D1', 'BD-Ambi', 'X.....x.x.X.....X.....x.x.X..x..', 1).d('D2', 'SD-Ambi1', '....X.......X.......X.......X.x.', 1, fx=1).d('D3', 'SD-Brk1', '....x..x.x..x.......x..x.x..x..x', -3, pan=-10).d('D6A', 'HH-OldC', 'xxx.xxx.xxx.xxx.').d('D6B', 'HH-OldO', '..............x.')
-p.d('D4', 'Tom-NrmL', '.' * 48 + '..........x.x.xx', 1, fx=1, pan=20).d('D5', 'Tambouri', 'x.x.x.x.', 1, pan=-26).d('D7B', 'Rid-Edg2', 'x...x...x...x...', 1).d('D7A', 'Crs-Norm', 'x' + '.' * 63, 1, fx=1)
-p.y('S1', 'Reese', UB, 1.5).y('S5', 'DeepSine', UB, -1).y('S2', 'DarkPad', ' '.join(H(a, 16) for a in ('G3', 'Bb3', 'Eb3', 'D3')), 2, fx=3)
-p.y('S3', 'Strings', H('G5', 16) + ' ' + H('F5', 16) + ' ' + H('D5', 8) + ' ' + H('Eb5', 8) + ' ' + H('D5', 8) + ' ' + H('A5', 8), 2.5, fx=1)
-p.y('S4', 'DistLead', H('G3', 12) + ' F3~ - G3 - | ' + H('G3', 8) + ' ' + H('Bb3', 4) + ' ' + H('A3', 4) + ' | ' + H('Eb3', 12) + ' D3~ - Eb3 - | ' + H('F3', 8) + ' ' + H('D3', 4) + ' ' + H('F#3', 4), 1, fx=1).m('S4', 'cut', up(48, 84))
-p.e(1, 'rev', 88, 60).e(2, 'bpmd', 95, 54).e(3, 'cho', 22, 50).acc(44)
-
 p = P_('Concrete', 91, 4, 60)
 p.d('D1', 'BD-Hip', 'X..x...x..x.....X......x..xx....', 1).d('D2', 'SD-Brk4', '....X.......X...', 1).d('D3', 'SD-Dry3', '....x..x.x..x.......x..x....x..x', -5, pan=-12).d('D6A', 'HH-Nrm1C', 'x.x.x.xxx.x.x.x.').d('D6B', 'HH-Nrm1O', '..............x.' + '.' * 16)
 p.d('D5', 'Tambouri', '....x.......x...', pan=-24).d('D4', 'RM-Dry', '..........x.....' + '......x.......x.', -3, pan=22, fx=2)
@@ -307,21 +290,18 @@ glow(3, 1, GS, *GA, GN, full=1)
 glow(4, 1, GS, *GA, None)
 glow(5, 0, None, *GA, J([R(16), A2, R(16), A4_]))
 
-p = P_('Init', 120)
-for a, w in zip('D1 D2 D3 D4 D5 D6A D6B D7A D7B'.split(), ('BD-99 1', 'SD-99 1', 'RM-88', 'Clp-99 1', 'Tom-99', 'HH-99 1C', 'HH-99 1O', 'Crs-99 1', 'Rid-99 1')): p.d(a, w, '.')
+p = P_('Init', 120)                     # to start from: a house kit and five sounds that sit together; levels, places and effects as in LOW GLOW, so that what is tapped in is in balance at once
+for a, w in zip('D1 D2 D3 D4 D5 D6A D6B D7A D7B'.split(), ('BD-99 1', 'SD-99 1', 'RM-88', 'Clp-99 1', 'Tom-99', 'HH-99 1C', 'HH-99 1O', 'Crs-99 1', 'Rid-99 1')): p.d(a, w, '.', pan=dict(D3=-34, D5=34, D6A=16, D6B=-14).get(a, STAND.get(a, 0)))
 for a, w in zip('S1 S2 S3 S4 S5'.split(), ('MoogBass', 'Min7Stab', 'SawLead', 'WarmPad', 'FM Bell')): p.y(a, w, '.')
-p.set('S2', fx=2).set('S3', fx=2).set('S4', fx=1).set('S5', fx=2).set('D4', fx=1).e(1, 'rev', 56, 48).e(2, 'bpmd', 88, 50).e(3, 'cho', 30, 50); p.init = 1
+p.set('S2', fx=2).set('S3', fx=2).set('S4', fx=3).set('S5', fx=2).set('D4', fx=1).e(1, 'rev', 50, 50).e(2, 'bpmd', 74, 50).e(3, 'cho', 56, 40); p.p.chain = 2; p.fixed = 1
+for q, v in dict(D1=105, D2=105, D3=77, D4=115, D5=77, D6A=80, D6B=80, D7A=70, D7B=70, S1=83, S2=94, S3=38, S4=63, S5=48).items(): p.p.q[PART[q]][Q['level']] = v
 
-ORDER = 'LowGlow1|LowGlow2|LowGlow3|LowGlow4|LowGlow5|Undertow|Undertw2|Chamber|Breaker|Downtown|DeepDub|Basement|Warehous|Trap 808|WestSide|Concrete|Elektro|MetalWrk|TubeHous|PWM Pads|Ambient1|LoFi Tea|Jungle 1|BigBeats|Twelve8|Voltage|HalfTime|Dembow|BoomBap1|SoulChop|AfroPerc|DroneLab|Init'.split('|')
+ORDER = 'LowGlow1|LowGlow2|LowGlow3|LowGlow4|LowGlow5|Chamber|Breaker|Downtown|DeepDub|Basement|Warehous|Trap 808|WestSide|Concrete|Elektro|MetalWrk|TubeHous|PWM Pads|Ambient1|LoFi Tea|Jungle 1|BigBeats|Twelve8|Voltage|HalfTime|Dembow|BoomBap1|SoulChop|AfroPerc|DroneLab|Init'.split('|')
 OUT.sort(key=lambda x: ORDER.index(bytes(x.p.name).decode().strip())); assert len(OUT) == len(ORDER)
 
 if __name__ == '__main__':
     songs = []; base_l = {}
     for x in OUT:
-        if getattr(x, 'init', 0):          # no notes to hear: the middle of what the others came to
-            for i in x.at:
-                v = [y.p.q[i][Q['level']] for y in OUT[:-1] if i in y.at]; w = DN[x.p.q[i][Q['wave']]] if i < 9 else 0; x.p.q[i][Q['level']] = int(np.median(v))
-            continue
         if getattr(x, 'fixed', 0): continue
         a = x.mix(); songs.append((bytes(x.p.name).decode(), a))
         if '-v' in sys.argv:

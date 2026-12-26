@@ -67,6 +67,7 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
             if (!room()) return
             var k = i; while (k + 1 < O.SIZE && k + 1 - i < 84 && (pat[k + 1] != theirs[k + 1] || (k + 2 < O.SIZE && pat[k + 2] != theirs[k + 2]))) k++
             if (i == O.BPM + 1) i--; if (k == O.BPM) k++                       // both halves of the tempo together
+            if (i in O.Q until O.TRIG) { val b = i - (i - O.Q) % 32; if (pat[b + Q.OSC] != theirs[b + Q.OSC]) { i = minOf(i, b + Q.WAVE); k = maxOf(k, b + Q.OSC) } }      // an oscillator's type and its wave too: by itself a wave the old type has not would be put right, wrongly
             val n = k + 1 - i; val v = ArrayList<Int>(n + n / 7 + 5); v += i shr 7; v += i and 127; v += n
             for (a in 0 until n step 7) { val m = minOf(7, n - a); var top = 0; for (j in 0 until m) top = top or ((pat[i + a + j].toInt() and 255 shr 7) shl j); v += top; for (j in 0 until m) { v += pat[i + a + j].toInt() and 127; theirs[i + a + j] = pat[i + a + j] } }
             raw(frame(0x17, v.toIntArray())); i = k + 1 } }

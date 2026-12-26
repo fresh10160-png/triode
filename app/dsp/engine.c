@@ -47,7 +47,7 @@ static struct {
     /* live */
     uint8_t live[NPT];                   /* a key or pad is down: its note (0 none) */
     float lvel[NPT], lroll[NPT];
-    uint8_t held[8], nheld;              /* the arpeggio's keys */
+    uint8_t held[8], hpart[8], nheld;    /* the keys that are down, and whose they are */
     /* recording */
     int32_t rstep[NSY]; float rlen[NSY];
     uint8_t mrec[NMOT]; int32_t mleft[NMOT]; uint8_t mval[NMOT];
@@ -428,6 +428,14 @@ static void rec_note(uint32_t p, uint32_t note)          /* to the nearest step 
         g.rstep[p - NDR] = s; g.rlen[p - NDR] = 0.0f;
     }
 }
+static uint32_t keys(uint32_t p) { uint32_t i, n = 0; for (i = 0; i < g.nheld; i++) n += g.hpart[i] == p; return n; }
+static uint8_t key_at(uint32_t p, uint32_t k) { uint32_t i; for (i = 0; i < g.nheld; i++) if (g.hpart[i] == p && k-- == 0u) return g.held[i]; return 0; }
+static void key_down(uint32_t p, uint32_t note)
+{
+    uint32_t i;
+    for (i = 0; i < g.nheld; i++) if (g.hpart[i] == p && g.held[i] == note) return;
+    if (g.nheld < 8u) { g.hpart[g.nheld] = (uint8_t)p; g.held[g.nheld++] = (uint8_t)note; }
+}
 static void live_take(uint32_t c)
 {
     while (lvr != lvw) {
@@ -439,16 +447,16 @@ static void live_take(uint32_t c)
         p = e.part;
         if (e.kind == 1u) {
             float v = 0.7f * (0.45f + (float)e.vel * (0.75f / 127.0f));
-            if (g.arp_rib && p == g.arp_part && p >= NDR) { if (g.nheld < 8u) g.held[g.nheld++] = e.note; continue; }
-            if (p >= NDR && g.nheld < 8u) g.held[g.nheld++] = e.note;
+            if (g.arp_rib && p == g.arp_part && p >= NDR) { key_down(p, e.note); continue; }
+            if (p >= NDR) key_down(p, e.note);
             if (ev[c][p].kind == EV_ON) { lvr--; return; }             /* one a tick */
             put_ev(c, p, p >= NDR && g.live[p] ? EV_LEGATO : EV_ON, e.note, v);
             g.live[p] = e.note ? e.note : 1u; g.lvel[p] = v; g.lroll[p] = 0.0f;
             if (!eng_pat.q[p][Q_ROLL] || !g.playing) rec_note(p, e.note);
         } else {
-            for (i = 0; i < g.nheld; i++) if (g.held[i] == e.note) { g.nheld--; for (; i < g.nheld; i++) g.held[i] = g.held[i + 1u]; break; }
-            if (p >= NDR && g.live[p] == e.note && g.nheld) {          /* back to the key still down */
-                g.live[p] = g.held[g.nheld - 1u]; put_ev(c, p, EV_LEGATO, g.live[p], g.lvel[p]);
+            for (i = 0; i < g.nheld; i++) if (g.held[i] == e.note && g.hpart[i] == p) { g.nheld--; for (; i < g.nheld; i++) { g.held[i] = g.held[i + 1u]; g.hpart[i] = g.hpart[i + 1u]; } break; }
+            if (p >= NDR && g.live[p] == e.note && keys(p)) {          /* back to this part's key that is still down; another part's is none of its business */
+                g.live[p] = key_at(p, keys(p) - 1u); put_ev(c, p, EV_LEGATO, g.live[p], g.lvel[p]);
             } else if (g.live[p] == e.note || p < NDR) {
                 g.live[p] = 0;
                 put_ev(c, p, p >= NDR ? EV_OFF : EV_NONE, 0, 0);
@@ -484,7 +492,7 @@ static void arp_tick(uint32_t c, float dst)
         if (g.arp_ph > every) g.arp_ph = 0.0f;
         if (p >= NDR) {
             int32_t base = eng_pat.centre, k;
-            if (g.nheld) base = g.held[g.arp_i % g.nheld];
+            if (keys(p)) base = key_at(p, g.arp_i % keys(p));
             k = eng_scale_note(&eng_pat, sl) - eng_pat.centre + base;
             n = (uint32_t)(k < 1 ? 1 : k > 126 ? 126 : k);
             g.arp_i++;
