@@ -989,6 +989,7 @@ void app_init(void)
     if (plat_store_load(OBJ_SONG, &song, sizeof song) != (int)sizeof song || song.magic != SONG_MAGIC) {
         song.magic = SONG_MAGIC;
         for (i = 0; i < NSONG; i++) for (k = 0; k < SONGLEN; k++) { song.s[i][k].pat = 255; song.s[i][k].tr = 64; }
+        { static const uint8_t GLOW[14] = {4, 3, 3, 3, 2, 2, 1, 1, 4, 0, 0, 1, 0, 4}; for (k = 0; k < 14u; k++) song.s[0][k].pat = GLOW[k]; }      /* song 1: LOW GLOW, the first five patterns */
     }
     if (set.nf != NFACT) {               /* another version's factory patterns come before one's own: the songs still mean the same of these */
         uint32_t nf = set.nf ? set.nf : 32u, v, was = 0;

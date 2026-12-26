@@ -281,12 +281,38 @@ p.y('S1', 'DistBass', VB, 2).y('S5', 'SubSaw', VB, -1).y('S2', 'HouseOrg', H('E4
 p.y('S3', 'Strings', H('B5', 16) + ' ' + H('G5', 16) + ' ' + H('E5', 8) + ' ' + H('G5', 8) + ' ' + H('F#5', 8) + ' ' + H('D#5', 8), 2, fx=1); p.y('S4', 'SyncLead', R(32) + ' | . . . . G4 - E4 . . . G4 - A4~ - B4 . | . . . . E4 - A4 . . . F#4 - - - . .', 0, fx=2)
 p.e(1, 'rev', 50, 46).e(2, 'bpmd', 88, 44).e(3, 'pha', 24, 50)
 
+# LOW GLOW, a deep house song in five patterns: built one part after another by ear, every level set there and left so
+GLOW = dict(D1=105, D2=115, D6A=86, D6B=80, S1=83, S5=69, S2=94, S4=77, S3=57, D5=83, D3=77, D4=90, D7A=112)
+HUM = (1, .80, 1, .88, .96, .78, 1, .90, 1, .82, 1, .86, .94, .78, 1, .92)      # a hand is never the same twice: how loud each closed hat and shaker is
+def glow(n, drums, bass, stab, kinds, strs, ans, perc=0, lift=0, full=0):
+    p = P_('LowGlow%d' % n, 120, 4, 56); p.fixed = 1
+    if drums:
+        p.d('D1', 'BD-99 2', 'x...x...x...x...' * 3 + ('x...x...x...x.x.' if full else 'x...x...x...x...')).d('D2', 'Clp-99 1', '....x.......x...' * 3 + ('....x.......x..x' if full else '....x.......x...'), fx=1)
+        p.d('D6B', 'HH-99 1O', '..x...x...x...x.', pan=-14).d('D6A', 'HH-99 1C', 'xx.xxx.xxx.xxx.x', pan=16)
+    if perc: p.d('D5', 'Shaker1', 'x.xxx.xxx.xxx.xx', pan=34).d('D3', 'RM-88', '...x..x....x..x.' * 3 + '...x..x..x.x..x.', pan=-34)
+    if lift: p.d('D4', 'Cng-Hi2', '.......x..x.....' * 2 + '.......x..x...xx' + '.......x..x..x..', pan=40).d('D7A', 'Rid-Edg2', '....x.......x...', pan=-24)
+    if bass: p.y('S1', 'MoogBass', bass, res=8, cut=74).y('S5', 'DeepSine', bass)
+    p.y('S2', 'Min7Stab', stab, fx=2, env=92, cut=74 + 6 * full).y('S4', 'StrChord', strs, fx=3)      # the strings' chords: octave 3 is major, 4 minor
+    if kinds: p.ch('S2', *kinds)
+    if ans: p.y('S3', 'E Piano', ans, fx=2)
+    p.e(1, 'rev', 50, 50).e(2, 'bpmd', 74, 50).e(3, 'cho', 56, 40); p.p.chain = 2
+    for q, v in GLOW.items(): p.p.q[PART[q]][Q['level']] = v
+    for q in ('D6A',) * bool(drums) + ('D5',) * bool(perc): p.m(q, 'level', lambda x, v=GLOW[q]: v * HUM[round(x * 64) % 16] + (round(x * 64) * 7 % 5 - 2) * .8, True)
+J = ' | '.join; ST = lambda n: '. . . %s - . %s . . . %s - . . . .' % (n, n, n); GB = 'A1 . . A1 . . A1 . F1 . . F1 . . G1 .'; A2, A4_ = '. . . . . . . . . G4 . A4 . . E4 .', '. . . C5 . A4 . . . G4 . E4 . . . .'
+GA = J([ST('A3')] * 3 + ['. . . A3 - . A3 . . . A3 - . A3 . .']), None, J([H('C3', 16)] * 4); GS = J([GB] * 3 + ['A1 . . A1 . . A1 . F1 . . F1 . G1 G1 .']); GN = J(['. . . . . . . . . G4 . E4 . . D4 .', A2] * 2).rsplit(' | ', 1)[0] + ' | ' + A4_
+glow(1, 1, GS, *GA, GN, 1, 1, 1)
+glow(2, 1, J(['D2 . . D2 . . D2 . D2 . . D2 . . C2 .', 'A1 . . A1 . . A1 . A1 . . A1 . . G1 .', 'F1 . . F1 . . F1 . F1 . . F1 . . E1 .', 'E1 . . E1 . . E1 . G1 . . G1 . G1 G1 .']), J([ST('F3'), ST('A3'), ST('A3'), ST('G3')]), ('M7', 'm7', 'm', 'M'), J([H(a, 16) for a in ('F3', 'C3', 'F3', 'G3')]),
+     J(['. . . . . . . . . A4 . F4 . . E4 .', '. . . . . . . . . G4 . E4 . . C4 .', '. . . . . . . . . A4 . G4 . . E4 .', '. . . B4 . G4 . . . D4 . . . . . .']), 1, 0, 1)
+glow(3, 1, GS, *GA, GN, full=1)
+glow(4, 1, GS, *GA, None)
+glow(5, 0, None, *GA, J([R(16), A2, R(16), A4_]))
+
 p = P_('Init', 120)
 for a, w in zip('D1 D2 D3 D4 D5 D6A D6B D7A D7B'.split(), ('BD-99 1', 'SD-99 1', 'RM-88', 'Clp-99 1', 'Tom-99', 'HH-99 1C', 'HH-99 1O', 'Crs-99 1', 'Rid-99 1')): p.d(a, w, '.')
 for a, w in zip('S1 S2 S3 S4 S5'.split(), ('MoogBass', 'Min7Stab', 'SawLead', 'WarmPad', 'FM Bell')): p.y(a, w, '.')
 p.set('S2', fx=2).set('S3', fx=2).set('S4', fx=1).set('S5', fx=2).set('D4', fx=1).e(1, 'rev', 56, 48).e(2, 'bpmd', 88, 50).e(3, 'cho', 30, 50); p.init = 1
 
-ORDER = 'Undertow|Undertw2|Chamber|Breaker|Downtown|DeepDub|Basement|Warehous|Trap 808|WestSide|Concrete|Elektro|MetalWrk|TubeHous|PWM Pads|Ambient1|LoFi Tea|Jungle 1|BigBeats|Twelve8|Voltage|HalfTime|Dembow|BoomBap1|SoulChop|AfroPerc|DroneLab|Init'.split('|')
+ORDER = 'LowGlow1|LowGlow2|LowGlow3|LowGlow4|LowGlow5|Undertow|Undertw2|Chamber|Breaker|Downtown|DeepDub|Basement|Warehous|Trap 808|WestSide|Concrete|Elektro|MetalWrk|TubeHous|PWM Pads|Ambient1|LoFi Tea|Jungle 1|BigBeats|Twelve8|Voltage|HalfTime|Dembow|BoomBap1|SoulChop|AfroPerc|DroneLab|Init'.split('|')
 OUT.sort(key=lambda x: ORDER.index(bytes(x.p.name).decode().strip())); assert len(OUT) == len(ORDER)
 
 if __name__ == '__main__':
@@ -296,6 +322,7 @@ if __name__ == '__main__':
             for i in x.at:
                 v = [y.p.q[i][Q['level']] for y in OUT[:-1] if i in y.at]; w = DN[x.p.q[i][Q['wave']]] if i < 9 else 0; x.p.q[i][Q['level']] = int(np.median(v))
             continue
+        if getattr(x, 'fixed', 0): continue
         a = x.mix(); songs.append((bytes(x.p.name).decode(), a))
         if '-v' in sys.argv:
             m = a.mean(0); F = np.abs(np.fft.rfft(m)) ** 2; f = np.fft.rfftfreq(len(m), 1 / 44100); g = [i for i in range(14) if i in x.at and x.p.q[i][Q['level']] >= 127]
