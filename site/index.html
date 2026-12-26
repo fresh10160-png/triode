@@ -55,7 +55,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
   </div>
   <h1>A tube groovebox in two halves</h1>
   <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
-  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from an older TRIODE, install it from the new app and not from this page: the app carries your patterns over. The version before it: <a href="app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from a TRIODE before 0.4, install it from the new app and not from this page: the app carries your patterns over. The last one before the test versions: <a href="app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
   <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
   <img class="hero" src="img/triode.jpg" width="1600" height="1091" alt="TRIODE, FM-1 plus phone: the front panel on a phone and the FM-1's screen beside it, lit in the dark">
 </div></header>
@@ -64,14 +64,12 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     <div class="lcd"><canvas id="now" role="status" aria-label="No pattern playing"></canvas></div>
     <div class="demo" id="demo"></div>
     <audio id="audio" preload="none" src="app/demo.mp3"></audio>
-    <p class="small">Twelve of the 27 factory patterns, rendered by the firmware's own code. A key plays one, the same key stops it.</p>
+    <p class="small">Twelve of the 30 factory patterns, played by the firmware itself. A key plays one, the same key stops it.</p>
   </section>
   <section class="sec" id="watch"><h2 class="tag">Watch</h2>
-    <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/triode.mp4"></video>
-    <p class="small">Twenty-seven seconds. All of the music is TRIODE. Both screens were filmed from the same performance, in the simulator.</p>
-    <h3 style="margin:26px 0 10px;font-size:22px">Filament: an electro house track, from an empty pattern</h3>
-    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="https://ungiftedkids.github.io/img/triode.jpg" width="1280" height="720" src="https://ungiftedkids.github.io/video/triode-tutorial.mp4"></video>
-    <p class="small">Eight steps in a minute and a half: drums, a dirty bass that slides, a rave chord into the delay, a voice, the tubes, then the break and the drop.</p>
+    <h3 style="margin:0 0 10px;font-size:22px">Low Glow: one bar, from an empty pattern</h3>
+    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="img/film.jpg" width="1280" height="720" src="app/triode.mp4"></video>
+    <p class="small">Two and a half minutes. Follow it and the bar is yours: every sound, step and note is said and shown, and the whole recipe stands at the end. All of the music is TRIODE; both screens are its own, filmed in the simulator.</p>
   </section>
   <section class="sec"><h2 class="tag">Put it together</h2>
     <div class="steps">
@@ -81,7 +79,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     </div>
   </section>
   <section class="sec"><h2 class="tag">One instrument</h2>
-    <div class="shots"><img src="manual/img/phone-synth.png" width="1600" height="720" loading="lazy" alt="The front panel on the phone: display and dial, tubes, effects, oscillator and filter knobs, part keys and sixteen step keys"><img class="px" src="manual/img/fm1.png" width="240" height="240" loading="lazy" alt="The FM-1's screen: the same display, four knobs and the steps"></div>
+    <div class="shots"><img src="manual/img/panel.webp" width="1600" height="720" loading="lazy" alt="The front panel on the phone: display and dial, tubes, effects, oscillator and filter knobs, part keys and sixteen step keys"><img class="px" src="manual/img/fm1.png" width="240" height="240" loading="lazy" alt="The FM-1's screen: the same display, four knobs and the steps"></div>
     <div class="two">
       <div><h3>Touch one, the other follows</h3><p>Touch a section on the phone and its four controls are under the FM-1's knobs. Turn them there and the panel moves.</p></div>
       <div><h3>Fourteen parts</h3><p>Nine for drums, five for synths with sixteen oscillator types, a filter with drive, an EG and a modulation each.</p></div>

@@ -7,8 +7,7 @@ import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 TESTED = "In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Version {{VERSION}} has not been confirmed on a real FM-1 yet."
-DEMO = [["A02 AcidTube", "ACID, 130"], ["A01 TubeHous", "HOUSE, 124"], ["A07 Warehous", "TECHNO, 136"], ["A05 DeepDub", "DUB TECHNO"], ["A15 Hoover92", "RAVE, 142"], ["A23 VoxBox", "FORMANTS"],
-        ["A09 Jungle 1", "JUNGLE, 172"], ["A17 SynPop83", "SYNTH POP, 112"], ["A12 TranceUp", "TRANCE, 138"], ["A03 BoomBap1", "BOOM BAP, 90"], ["A26 PixelRun", "CHIP"], ["A04 Trap 808", "TRAP, 142"]]
+DEMO = json.loads((HERE / "demo.json").read_text(encoding="utf-8"))      # by site/demo.py
 MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'
 version, apk, demo, film, out = sys.argv[1], *map(Path, sys.argv[2:6])
 read = lambda n: (HERE / n).read_text(encoding="utf-8")

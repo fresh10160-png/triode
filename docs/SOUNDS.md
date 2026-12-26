@@ -18,7 +18,7 @@ Karoryfer Samples, CC0 too.
 **Whole sounds.** 96 for the synth parts (`app/tools/sounds.py`), each opened until its overtones have their place and set to the same
 loudness, by this engine's own output.
 
-**Patterns.** 27 and an empty one (`app/tools/make_patterns.py`); each part is heard alone by the tool and set to its place under the kick,
+**Patterns.** 30 and an empty one (`app/tools/make_patterns.py`); each part is heard alone by the tool and set to its place under the kick,
 where that kind of part stands in recordings of the original; `app/tools/tuned.json` has what was turned after that.
 
 **The last touch.** A small room round all that is not bass, a little width, and a soft curve under three and a half kilohertz, as on

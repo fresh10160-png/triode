@@ -1,6 +1,6 @@
 # TRIODE manual
 
-![The front panel, on the phone](img/phone-synth.png)
+![The front panel, on the phone](img/panel.webp)
 
 ## On the FM-1
 
@@ -57,8 +57,20 @@ Plug the FM-1 in by USB; the app finds it. The front is worked as hardware of it
   reset key after SHIFT while it plays and the part is erased as it passes.
 - **WRITE** asks where; the dial chooses, WRITE again saves. COMPARE brings back what was written.
 - **RIBBON and slider**: the arpeggiator. Hold keys in KEYBOARD to give it a chord.
-- **Tap the display** (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound.
+- **Tap the display** (or DISPLAY) and it opens over the upper half: patterns, settings, notes, motion, songs, sound. PLAY stays at
+  its top. In NOTES a tap sets a note, a tap on it takes it out, and drawing along a row makes it longer; slide the keys at the left
+  for other octaves.
 - GLOBAL, BODY: the metal in blue, aluminium, black or red.
+
+## One bar, from an empty pattern
+
+![NOTES: the bass of Low Glow](img/notes.webp)
+
+The [film](https://fresh10160-png.github.io/triode/#watch) makes one bar of Low Glow from nothing, and the recipe stands at its end. Start from Init, the last factory
+pattern: its levels, places and effects are set so that what you tap in sits together at once. The whole tune is patterns A01 to A05,
+and Song 1 plays them in order, if that place was empty.
+
+![SONG: Low Glow](img/song.webp)
 
 ## Patterns from an EMX-1
 
