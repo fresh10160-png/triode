@@ -78,7 +78,7 @@ class P_:
             k = min([g] + [40 * math.log10(127 / s.p.q[i][Q['level']]) for i in s.at])
             for i in s.at: q = s.p.q[i]; q[Q['level']] = int(np.clip(round(q[Q['level']] * 10 ** (k / 40)), 8, 127))
         return a
-WHOLE = -17.5
+WHOLE = -16.2
 def lufs(a): m = sum(_mom(kw(x), 17640)[::4410] for x in a); m = m[m > 1e-7]; m = m[m > m.mean() * .1]; return -.7 + 10 * math.log10(m.mean()) if len(m) else -70.
 up = lambda a, b: (lambda x: a + (b - a) * x)
 arch = lambda a, b: (lambda x: a + (b - a) * math.sin(math.pi * x))
