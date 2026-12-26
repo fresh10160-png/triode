@@ -216,7 +216,7 @@ static void part_on(uint32_t p, uint32_t c, bus_t *o) /* a note, or its end */
     int synth = p >= NDR;
     uint32_t i, b;
     if (e->kind == EV_ON || e->kind == EV_LEGATO) {
-        int leg = e->kind == EV_LEGATO;
+        int leg = e->kind == EV_LEGATO, tied = t->on && t->held;
         t->vel = e->vel; t->held = 1;
         if (!leg) {
             t->eg = t->feg = 1.0f;
@@ -226,7 +226,7 @@ static void part_on(uint32_t p, uint32_t c, bus_t *o) /* a note, or its end */
         if (synth) {
             t->target = (float)e->note;
             if (!leg || !t->on) t->pitch = t->target;
-            sv_start(&sv[p - NDR], q[Q_OSC], q[Q_WAVE], t->target, e->vel, leg && t->on);
+            sv_start(&sv[p - NDR], q[Q_OSC], q[Q_WAVE], t->target, e->vel, leg && t->on, tied);
             if (!leg && t->as < 0.02f) t->gate = 0.0f;
         } else {
             dvoice_t *old = &dv[p][t->idx];
@@ -561,7 +561,10 @@ static void seq_tick(uint32_t c)
                 trq_note(p, (uint32_t)s);
                 g.rvel[p] = accent(p, (uint32_t)s);
                 put_ev(c, p, leg ? EV_LEGATO : EV_ON, note, g.rvel[p]);
-                if (p >= NDR) g.gleft[p - NDR] = gate_steps(eng_pat.gate[p - NDR][s]);
+                if (p >= NDR) {          /* one that is to last whole steps is still held when the next begins: they flow into each other */
+                    float gs = gate_steps(eng_pat.gate[p - NDR][s]);
+                    g.gleft[p - NDR] = gs == fm_floorf(gs) ? gs + 1.2f * ds / dur : gs;
+                }
             }
         } else if (roll && sub != g.psub[p]) {
             g.psub[p] = (int8_t)sub;

@@ -40,14 +40,16 @@ class P_:
     def y(s, part, snd, notes, mix=0, **k):       # C2 a note, C2~ into the next, - held on, . a rest, C2! the accent
         i = PART[part]; q = s.p.q[i]
         for a in range(32): q[a] = sound(snd).q[9][a]
-        s.at[i] = CAT[S[snd][0]] + mix - 4 * snd.startswith('Acid'); tk = notes.replace('|', ' ').split(); tk = (tk * 128)[:s.n]; last = None
+        s.at[i] = CAT[S[snd][0]] + mix - 4 * snd.startswith('Acid'); tk = notes.replace('|', ' ').split(); tk = (tk * 128)[:s.n]; last = None; ln = {}
         for t, c in enumerate(tk):
             if c == '.': last = None; continue
             if c == '-':
-                if last is not None: s.p.gate[i - 9][last] = min(64, s.p.gate[i - 9][last] + 4)
+                if last is not None: ln[last][0] += 1
                 continue
-            leg = '~' in c; ac = '!' in c; c = c.strip('~!'); s.p.note[i - 9][t] = note(c); s.p.gate[i - 9][t] = 5 if leg else 3; last = t
+            leg = '~' in c; ac = '!' in c; c = c.strip('~!'); s.p.note[i - 9][t] = note(c); ln[t] = [1, leg]; last = t
             if ac: s.p.trig[10][t >> 3] |= 1 << (t & 7)
+        for t, (n, leg) in ln.items():        # one step, or the same note again: a quarter of a step of air before the next. Else right up to it, so that a pad has no holes
+            g = n + .25 if leg else n - .25 if n < 2 or n < 6 and s.p.note[i - 9][(t + n) % s.n] == s.p.note[i - 9][t] else n; s.p.gate[i - 9][t] = round(4 * g) if g <= 16 else round(64 + 2 * (g - 16)) if g <= 32 else min(127, round(96 + (g - 32) / 3))
         return s.set(part, **k)
     def e(s, n, t, a, b, mot=0): f = s.p.fx[n - 1]; f.type = FX.index(t); f.e1 = a; f.e2 = b; f.mot = mot; return s
     def m(s, part, q, f, hold=False):     # motion: f(0..1 through the pattern) -> 0..127

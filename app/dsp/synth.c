@@ -190,12 +190,29 @@ AI void tone_run(sv_t *v, float *x, float d)
     for (i = 0; i < CT; i++) { float y = t[i] * a; x[2u * i] = 0.5f * (v->hist + y); x[2u * i + 1u] = y; v->hist = y; }
     v->pt += (float)CT / SR;
 }
+static void pcm_chord(sv_t *v, uint32_t wave, int n)
+{
+    v->chn = 1; v->ch[0] = 0;
+    if (PCM[wave].chord) {
+        const uint8_t *c = PCM_CH[PCM[wave].chord][(n / 12) & 3];
+        int i;
+        for (i = 0; i < 4; i++) v->ch[i] = (int8_t)c[i];
+        v->chn = 4;
+    }
+}
+static void pcm_tables(sv_t *v, uint32_t wave, float note) { pcm_build(v, wave, 440.0f * fm_exp2f((note - 69.0f + (float)v->ch[v->chn - 1]) * (1.0f / 12.0f))); }
+static int pcm_tie(sv_t *v, uint32_t wave, float note)   /* what goes on as long as it is held goes on into the next note, with no new stroke of the bow */
+{
+    if (wave >= 72u || !PCM[wave].sus) return 0;
+    pcm_chord(v, wave, (int)(note + 0.5f));
+    if (!v->tone) pcm_tables(v, wave, note);
+    return 1;
+}
 static void pcm_start(sv_t *v, uint32_t wave, float note)
 {
     int n = (int)(note + 0.5f);
     v->pt = 0.0f; v->pw = 1.0f; v->pcm_n = wave;
-    v->chn = 1; v->ch[0] = 0;
-    v->dr_v.on = 0; v->tone = 0;
+    v->chn = 1; v->ch[0] = 0; v->dr_v.on = 0; v->tone = 0;
     if (wave >= 72u) {                   /* the drums across the keys, from C2 */
         static const uint8_t LO[5] = {0, 41, 94, 137, 207};
         int lo = LO[wave - 72u], c = LO[wave - 71u] - lo, k = n - 36;
@@ -203,12 +220,7 @@ static void pcm_start(sv_t *v, uint32_t wave, float note)
         drum_on(&v->dr_v, &DRUM[lo + k], 1.0f);
         return;
     }
-    if (PCM[wave].chord) {
-        const uint8_t *c = PCM_CH[PCM[wave].chord][(n / 12) & 3];
-        int i;
-        for (i = 0; i < 4; i++) v->ch[i] = (int8_t)c[i];
-        v->chn = 4;
-    }
+    pcm_chord(v, wave, n);
     v->tone = (uint8_t)tone_of(wave);
     if (v->tone) {
         const tone_t *m = &TONE[v->tone - 1u];
@@ -220,7 +232,7 @@ static void pcm_start(sv_t *v, uint32_t wave, float note)
         }
         return;
     }
-    pcm_build(v, wave, 440.0f * fm_exp2f((note - 69.0f + (float)v->ch[v->chn - 1]) * (1.0f / 12.0f)));
+    pcm_tables(v, wave, note);
 }
 HOT static void pcm_run(sv_t *v, float *x, float d)
 {
@@ -497,7 +509,7 @@ uint32_t osc_waves(uint32_t o)
 }
 
 /* -------------------------------------------------------------------- voice --- */
-void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int legato)
+void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int legato, int tied)       /* tied: the note before is still held */
 {
     uint32_t i;
     (void)vel;
@@ -513,7 +525,7 @@ void sv_start(sv_t *v, uint32_t osc, uint32_t wave, float note, float vel, int l
         v->first = 1;
     }
     if (!v->rnd) v->rnd = 0x2545F491u;
-    if (osc == OSC_PCMC || osc == OSC_PCMW) pcm_start(v, wave < 76u ? wave : 0u, note);
+    if (osc == OSC_PCMC || osc == OSC_PCMW) { wave = wave < 76u ? wave : 0u; if (!(tied && v->on && v->osc == osc && v->wave == wave && pcm_tie(v, wave, note))) pcm_start(v, wave, note); }
     v->osc = (uint8_t)osc; v->wave = (uint8_t)wave;
     v->on = 1;
 }
