@@ -84,7 +84,7 @@ footer { border-top: 2px solid var(--print); padding: 18px 0 40px; }
 <header><div class="wrap">
   <div class="top"><a class="half" href="../#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="../">TRIODE</a></div>
   <h1>Install TRIODE</h1>
-  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from an older TRIODE, install it from the new app and not from this page: the app carries your patterns over. The version before it: <a href="../app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="../firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/triode/issues">issues</a>.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from a TRIODE before 0.4, install it from the new app and not from this page: the app carries your patterns over. The last one before the test versions: <a href="../app/TRIODE-0.4.2.apk">app 0.4.2</a>, <a href="../firmware/triode-0.4.2.fwsc">firmware 0.4.2</a>. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/triode/issues">issues</a>.</p>
   <div class="upd" aria-hidden="true">
     <div class="lcd"><canvas id="lcd"></canvas></div>
     <div class="tubes" id="tubes" style="--heat:0"><img src="../img/tubes-cold.webp" alt="" width="1100" height="458"><img class="hot" src="../img/tubes-hot.webp" alt="" width="1100" height="458"></div>
@@ -118,8 +118,8 @@ footer { border-top: 2px solid var(--print); padding: 18px 0 40px; }
   </section>
   <section class="sec"><h2 class="tag"><span class="num">2</span>App, on the Android phone</h2>
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
-    <p class="go"><a class="key" id="appkey" href="../app/TRIODE-0.5.1.apk" download>Download the app</a></p>
-    <p class="small sum">It carries firmware 0.5.0. 1.1 MB. SHA-256: <code>049837ca60ae89cfe49151d1932cc7556a6fb8f7b4c7e2efa25ccdbbab810119</code></p>
+    <p class="go"><a class="key" id="appkey" href="../app/TRIODE-0.6.0.apk" download>Download the app</a></p>
+    <p class="small sum">It carries firmware 0.6.0. 1.1 MB. SHA-256: <code>5025a4c2f479952b7666df5fdae54ab7da5579c773078e619ebfdadb2ade49da</code></p>
   </section>
   <section class="sec"><h2 class="tag"><span class="num">3</span>Join them</h2>
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app: the panel lights up with the pattern on the FM-1.</p>
@@ -1150,7 +1150,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.5.0", "product": "FM-1_59000500", "pkg": "../firmware/triode-0.5.0.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.6.0", "product": "FM-1_59000600", "pkg": "../firmware/triode-0.6.0.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */
