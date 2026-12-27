@@ -1,0 +1,2 @@
+5025a4c2f479952b7666df5fdae54ab7da5579c773078e619ebfdadb2ade49da https://fresh10160-png.github.io/triode/app/TRIODE-0.6.0.apk
+6cb644802a0e22d24bb2375d06b493d827f1d78e780f09499b933328a7497419 https://fresh10160-png.github.io/triode/firmware/triode-0.6.0.fwsc
