@@ -18,7 +18,7 @@ old grooveboxes rebuilt as two halves.
 
 It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
-- Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds, all made here in the measured outline of the original's, none of them Korg's
+- Nine drum parts (6A/6B and 7A/7B choke each other) with 207 drum sounds, made here in the measured outline of the original's (one is a public domain loop), none of them Korg's
 - 96 whole sounds for the synth parts, a tap each
 - What you touch on the phone is under the FM-1's four knobs at once
 - Five synth parts, sixteen oscillator types, a filter of four types with drive, an EG, a modulation with six targets
@@ -30,7 +30,7 @@ It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describ
 - The app puts the firmware on the FM-1 by itself, over the same cable
 - MIDI by the original's controller numbers, clock in and out; the sound over USB, to hear or record on the phone
 
-[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md) · [The sounds](docs/SOUNDS.md)
+[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md) · [The sounds](docs/SOUNDS.md) · [All of the playground](https://ungiftedkids.github.io/)
 
 ## Build
 
