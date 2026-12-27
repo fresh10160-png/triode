@@ -5,16 +5,15 @@
 > Coming from a TRIODE before 0.4, install it from the new app and not from this page: the app carries your patterns over. The last one before the test versions: [0.4.2](https://fresh10160-png.github.io/triode/app/TRIODE-0.4.2.apk), with [its firmware](https://fresh10160-png.github.io/triode/firmware/triode-0.4.2.fwsc).
 > Please report what goes wrong in the [issues](https://github.com/fresh10160-png/triode/issues).
 
-[![TRIODE: the front panel, its tubes lit. Watch: one bar from nothing, two and a half minutes](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
-
 A tube groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound and plays
 alone too, the phone is the front panel. The second of the HALFBOX series, after [APM-5](https://github.com/fresh10160-png/apm5) and before
 [NEXT-8](https://github.com/fresh10160-png/next-8):
 old grooveboxes rebuilt as two halves.
 
-**[Install](https://fresh10160-png.github.io/triode/install/)** the firmware and the app from one page ·
-**[Listen, watch, read](https://fresh10160-png.github.io/triode/)** ·
-**[Try the FM-1 half in the browser](https://fresh10160-png.github.io/triode/emu/)**
+[![TRIODE: the front panel, its tubes lit. Watch: one bar from nothing, two and a half minutes](site/img/film-play.jpg)](https://fresh10160-png.github.io/triode/#watch)
+
+**[Install](https://fresh10160-png.github.io/triode/install/)** · **[Listen, watch, read](https://fresh10160-png.github.io/triode/)** ·
+**[Try it in the browser](https://fresh10160-png.github.io/triode/emu/)** · **[Manual](https://fresh10160-png.github.io/triode/manual/)** · **[All of the playground](https://ungiftedkids.github.io/)**
 
 It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describe it.
 
@@ -30,7 +29,19 @@ It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describ
 - The app puts the firmware on the FM-1 by itself, over the same cable
 - MIDI by the original's controller numbers, clock in and out; the sound over USB, to hear or record on the phone
 
-[Manual](docs/MANUAL.md) · [How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md) · [The sounds](docs/SOUNDS.md) · [All of the playground](https://ungiftedkids.github.io/)
+[How close it is](docs/ACCURACY.md) · [What the documents say](docs/FACTS.md) · [The link](PROTOCOL.md) · [The sounds](docs/SOUNDS.md)
+
+## Tested
+
+In fm1-base's simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Version 0.6.0 has not been confirmed on a real FM-1 yet, and none beside an EMX-1. [docs/ACCURACY.md](docs/ACCURACY.md) says what is
+documented, measured and estimated.
+
+## What is where
+
+- `app/dsp/` the sound, `app/app.c` the panel, the screen, MIDI and the phone, `app/tools/` makes the drums, waves and factory patterns
+- `android/` the app, in Kotlin
+- `site/` the site: `make.py`; `tests/` scripts for the simulator and the phone link
+- `base/` [fm1-base](https://github.com/charlesvestal/fm1-base), a submodule
 
 ## Build
 
@@ -41,5 +52,7 @@ It follows Korg's EMX-1 of 2003 as its owner's manual and service manual describ
 
 The site: `./build.sh --release X.Y.Z`, `./build.sh --web --release X.Y.Z` (Emscripten), then `site/make.py X.Y.Z APK DEMO.mp3 FILM.mp4 OUT`.
 
-Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and felucca-bsp by Leo Kuroshita. MPL-2.0.
-Not affiliated with Korg or M-VAVE.
+## Licence
+
+Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and felucca-bsp by Leo Kuroshita. MPL-2.0 ([LICENSE](LICENSE)).
+Korg, EMX-1, M-VAVE and FM-1 are names of their owners; TRIODE is not affiliated with any of them. You install it at your own risk.
