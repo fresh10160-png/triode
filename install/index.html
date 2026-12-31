@@ -70,6 +70,7 @@ ol { margin: 0 0 1.2em; padding-left: 1.3em; } li { margin: 0 0 .4em; max-width:
 .go { margin: 0 0 16px; } .go button, .go .key { min-width: 14rem; font-size: 23px; min-height: 64px; } .go .key { padding-top: 19px; }
 progress { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #status { margin: 10px 0 0; min-height: 1.6em; font-weight: 600; }
+#other { margin: 18px 0 8px; } #other[hidden] { display: none; }
 #alert { color: #ffd0c4; font-weight: 600; margin: 0; border-left: 4px solid var(--lit); padding-left: 12px; } #alert:empty { display: none; }
 #log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--ink); background: var(--glass); border: 6px solid #050506; border-radius: 6px; padding: 10px 12px; margin: 14px 0 0; } #log:empty { display: none; }
 #portlist { list-style: none; padding: 0; } #portlist li { display: flex; gap: 14px; align-items: center; } #portlist button { min-height: 44px; padding: 10px 16px; font-size: 16px; }
@@ -110,6 +111,7 @@ footer { border-top: 2px solid var(--print); padding: 18px 0 40px; }
     <progress id="bar" max="100" value="0"></progress>
     <p id="status" role="status"></p>
     <p id="alert" role="alert"></p>
+    <p class="go" id="other" hidden><a class="key on" href="https://github.com/fresh10160-png/triode/releases/download/v0.6.0/TRIODE-0.6.0.apk" download>Get the app</a></p>
     <div id="portpick" hidden>
       <h3 data-t="pickh">Is the FM-1 under another name?</h3>
       <p class="small" data-t="pickwhy"></p>
@@ -1069,7 +1071,7 @@ const TEXT = {
     stockdone: "Done. The FM-1 has restarted with its original firmware.",
     nomidi: "This browser cannot do it. Open the page in Chrome or Edge.", loadfail: "Could not load: ",
     start: "Starting", verify: "Verifying", loader: "Switching to update mode", write: "Writing",
-    reboot: "Restarting", done: "Done. TRIODE is on the FM-1. Now step 2, the app.", stopped: "Stopped. Replug the USB cable and press Install again.",
+    reboot: "Restarting", done: "Done. TRIODE is on the FM-1. That is one half. The other is the app on your phone.", stopped: "Stopped. Replug the USB cable and press Install again.",
     error: "Error: ",
     denied: "MIDI (SysEx) access was not allowed. Allow MIDI in the site settings (address bar) and press Install again.",
     notfound: "FM-1 not found. Check the USB cable (a data cable), close the TRIODE app and any other app or browser tab that uses MIDI, and press Install again. Coming from another firmware, leave it running as it is: no update mode is needed.",
@@ -1462,7 +1464,7 @@ function steps(el) { el.innerHTML = Array(4).fill("<div>" + "<i></i>".repeat(4) 
   const show = () => {
     const done = /^Done/.test(st.textContent), v = done ? 100 : Math.floor(bar.value), bad = !!al.textContent, busy = v > 0 && !done, wait = !busy && !done && !bad;
     const a = bad ? "STOPPED" : done ? "DONE" : busy ? "UPDATING" : "READY", b = done ? "100%" : v > 0 ? v + "%" : bad ? "SEE BELOW" : "CONNECT FM-1", k = a + b;
-    $("appkey").classList.toggle("on", done); $("go").classList.toggle("on", !done && !$("go").disabled);
+    const other = done && !/original firmware/.test(st.textContent); $("other").hidden = !other; $("appkey").classList.toggle("on", other); $("go").classList.toggle("on", !done && !$("go").disabled);
     if (k !== was) { was = k; lcd($("lcd"), [a, b], 13); $("tubes").style.setProperty("--heat", v / 100); }
     if (wait) sweep = (sweep + 1) % 16; set(Math.floor(v * 16 / 100), wait && !matchMedia("(prefers-reduced-motion: reduce)").matches ? sweep : -1);
   };
