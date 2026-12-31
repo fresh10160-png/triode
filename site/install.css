@@ -8,6 +8,7 @@ ol { margin: 0 0 1.2em; padding-left: 1.3em; } li { margin: 0 0 .4em; max-width:
 .go { margin: 0 0 16px; } .go button, .go .key { min-width: 14rem; font-size: 23px; min-height: 64px; } .go .key { padding-top: 19px; }
 progress { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #status { margin: 10px 0 0; min-height: 1.6em; font-weight: 600; }
+#other { margin: 18px 0 8px; } #other[hidden] { display: none; }
 #alert { color: #ffd0c4; font-weight: 600; margin: 0; border-left: 4px solid var(--lit); padding-left: 12px; } #alert:empty { display: none; }
 #log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--ink); background: var(--glass); border: 6px solid #050506; border-radius: 6px; padding: 10px 12px; margin: 14px 0 0; } #log:empty { display: none; }
 #portlist { list-style: none; padding: 0; } #portlist li { display: flex; gap: 14px; align-items: center; } #portlist button { min-height: 44px; padding: 10px 16px; font-size: 16px; }

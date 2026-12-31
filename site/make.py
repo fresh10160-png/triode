@@ -30,7 +30,7 @@ p = out / "install/index.html"; s = p.read_text(encoding="utf-8")
 script = s[s.index('<script type="module">'):s.index("</script>", s.index('<script type="module">')) + 9]
 en = script.index("  en: {"); head, en = script[:en], script[en:]
 en = once(en, 'confirmbak: "Installing can lose what TRIODE has saved."', 'confirmbak: "Coming from another firmware, its sounds and patterns on the FM-1 can be lost; that firmware\'s own page may offer a backup. Patterns saved by TRIODE stay where they are from 0.4.0 on; coming from an older one, install from the app, which moves them."')
-en = once(en, 'reboot: "Restarting", done: "Done"', 'reboot: "Restarting", done: "Done. TRIODE is on the FM-1. Now step 2, the app."')
+en = once(en, 'reboot: "Restarting", done: "Done"', 'reboot: "Restarting", done: "Done. TRIODE is on the FM-1. That is one half. The other is the app on your phone."')
 en = once(en, 'close other apps and browser tabs that use MIDI (another firmware\'s installer or editor)', 'close the TRIODE app and any other app or browser tab that uses MIDI')
 script = head + en
 body = fill(read("install.html"))

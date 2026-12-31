@@ -1,5 +1,7 @@
 # TRIODE
 
+**It comes in two halves. [1. The firmware, for the FM-1](https://fresh10160-png.github.io/triode/install/) · [2. The app, for the Android phone](https://github.com/fresh10160-png/triode/releases/download/v0.6.0/TRIODE-0.6.0.apk)**
+
 > **Version 0.6.0 is a test version.** It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet.
 > New in 0.6.0: all 207 drums made anew, a small room and a soft curve over the whole mix, 30 new or reworked patterns, and a tune to make yourself, Low Glow. Mended: a synth part could fall silent in a pattern after its key was let go while another part's was down, and some sounds chosen on the phone reached the FM-1 with the wrong wave. Your own patterns and songs stay. Where a song of yours plays a factory pattern, it plays the one that has that number now.
 > Coming from a TRIODE before 0.4, install it from the new app and not from this page: the app carries your patterns over. The last one before the test versions: [0.4.2](https://fresh10160-png.github.io/triode/app/TRIODE-0.4.2.apk), with [its firmware](https://fresh10160-png.github.io/triode/firmware/triode-0.4.2.fwsc).
